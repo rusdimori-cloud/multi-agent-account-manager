@@ -413,6 +413,8 @@ const BACKEND_EXACT_EN: Readonly<Record<string, string>> = {
 };
 
 const BACKEND_PATTERN_RULES: ReadonlyArray<readonly [RegExp, (...args: string[]) => string]> = [
+  [/^A2A 接力 #(\d+)$/, (_, n) => `A2A relay #${n}`],
+  [/^A2A 接力第\s*(\d+)\s*跳$/, (_, n) => `A2A relay hop ${n}`],
   [/^(.+?)\s*·\s*每日$/, (_, p) => `${tBackend(p)} · Daily`],
   [/^(.+?)\s*·\s*每月$/, (_, p) => `${tBackend(p)} · Monthly`],
   [/^(?:已使用|已用)\s*(\d+(?:\.\d+)?)%$/, (_, pct) => `Used ${pct}%`],
@@ -530,6 +532,8 @@ const BACKEND_PATTERN_RULES: ReadonlyArray<readonly [RegExp, (...args: string[])
 ];
 
 const BACKEND_PATTERN_RULES_ID: ReadonlyArray<readonly [RegExp, (...args: string[]) => string]> = [
+  [/^A2A 接力 #(\d+)$/, (_, n) => `Estafet #${n}`],
+  [/^A2A 接力第\s*(\d+)\s*跳$/, (_, n) => `Estafet lompatan ke-${n}`],
   [/^(.+?)\s*·\s*每日$/, (_, p) => `${tBackend(p)} · Harian`],
   [/^(.+?)\s*·\s*每月$/, (_, p) => `${tBackend(p)} · Bulanan`],
   [/^(?:已使用|已用)\s*(\d+(?:\.\d+)?)%$/, (_, pct) => `Terpakai ${pct}%`],
