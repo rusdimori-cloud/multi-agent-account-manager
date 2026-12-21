@@ -89,7 +89,7 @@ pub enum MobileSessionEvent {
     #[serde(default)]
     url: Option<String>,
   },
-  #[serde(rename = "oauthCallback", alias = "oAuthCallback", rename_all = "camelCase")]
+  #[serde(rename_all = "camelCase")]
   OAuthCallback {
     url: String,
   },
@@ -97,8 +97,6 @@ pub enum MobileSessionEvent {
   RecreateRequested {
     previous_switch_seq: u64,
   },
-  #[serde(rename_all = "camelCase")]
-  AppForegrounded {},
   #[serde(rename_all = "camelCase")]
   UpdateProgress {
     stage: String,
@@ -148,7 +146,7 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
     .setup(|app, api| {
       #[cfg(target_os = "android")]
       let handle =
-        api.register_android_plugin("com.ldjx.accountmanager", "AccountSessionPlugin")?;
+        api.register_android_plugin("com.museaikopdar.app", "AccountSessionPlugin")?;
       #[cfg(target_os = "ios")]
       let handle = api.register_ios_plugin(init_plugin_account_session)?;
       app.manage(MobileSessionBridge(handle));
@@ -182,20 +180,6 @@ pub async fn set_ui_language(app: &AppHandle, english: bool) -> Result<(), Strin
     .run_mobile_plugin_async::<serde_json::Value>(
       "setUiLanguage",
       serde_json::json!({ "english": english }),
-    )
-    .await
-    .map(|_| ())
-    .map_err(|err| err.to_string())
-}
-
-#[cfg(mobile)]
-pub async fn set_ui_theme(app: &AppHandle, dark: bool) -> Result<(), String> {
-  let bridge = app.state::<MobileSessionBridge<tauri::Wry>>();
-  bridge
-    .0
-    .run_mobile_plugin_async::<serde_json::Value>(
-      "setUiTheme",
-      serde_json::json!({ "dark": dark }),
     )
     .await
     .map(|_| ())
@@ -520,32 +504,6 @@ pub struct MobileScanQrResponse {
   pub cancelled: bool,
 }
 
-#[cfg(target_os = "android")]
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct LocalNetworkPermissionResponse {
-  granted: bool,
-}
-
-#[cfg(mobile)]
-pub async fn ensure_local_network_permission(app: &AppHandle) -> Result<bool, String> {
-  #[cfg(target_os = "android")]
-  {
-    let bridge = app.state::<MobileSessionBridge<tauri::Wry>>();
-    let resp: LocalNetworkPermissionResponse = bridge
-      .0
-      .run_mobile_plugin_async("ensureLocalNetworkPermission", serde_json::json!({}))
-      .await
-      .map_err(|e| e.to_string())?;
-    Ok(resp.granted)
-  }
-  #[cfg(target_os = "ios")]
-  {
-    let _ = app;
-    Ok(true)
-  }
-}
-
 #[cfg(mobile)]
 pub async fn scan_qr_code(app: &AppHandle) -> Result<MobileScanQrResponse, String> {
   let bridge = app.state::<MobileSessionBridge<tauri::Wry>>();
@@ -556,7 +514,7 @@ pub async fn scan_qr_code(app: &AppHandle) -> Result<MobileScanQrResponse, Strin
     .map_err(|e| e.to_string())
 }
 
-#[cfg(mobile)]
+#[cfg(target_os = "android")]
 pub async fn save_download(
   app: &AppHandle,
   source: &std::path::Path,
