@@ -14,7 +14,7 @@ enum TranslateCandidate {
 }
 
 fn supports_protocol_translation(pid: &ProviderId) -> bool {
-  pid.is_muse() || pid.is_hark() || pid.is_cue() || pid.is_xiaodou() || pid.is_dot() || pid.is_gemini()
+  pid.is_muse() || pid.is_hark() || pid.is_cue() || pid.is_xiaodou() || pid.is_dot()
 }
 
 fn provider_short_label(pid: &ProviderId) -> &'static str {
@@ -28,8 +28,6 @@ fn provider_short_label(pid: &ProviderId) -> &'static str {
     "小豆"
   } else if pid.is_dot() {
     "Dot"
-  } else if pid.is_gemini() {
-    "Gemini"
   } else {
     "Agent"
   }
@@ -140,7 +138,6 @@ impl SessionManager {
         locked.store.notes.truncate(500);
       }
       locked.persist_metadata()?;
-      crate::observability::record_feature("note.save");
       self.mark_store_dirty();
       let saved_note = locked
         .store
@@ -894,51 +891,6 @@ impl SessionManager {
     None
   }
 
-  pub(super) fn should_inject_studio_workflow_prompt(
-    current_text: &str,
-    recent_user_texts: &[&str],
-  ) -> bool {
-    if current_text.contains("diehao-workflow") {
-      return false;
-    }
-    let mut combined = String::with_capacity(current_text.len() + 256);
-    combined.push_str(current_text);
-    for prev in recent_user_texts.iter().rev().take(2) {
-      combined.push(' ');
-      combined.push_str(prev);
-    }
-    let lower = combined.to_ascii_lowercase();
-    const KEYWORDS: &[&str] = &[
-      "画布",
-      "工作流",
-      "工作台",
-      "无限画布",
-      "图生视频",
-      "文生视频",
-      "参考图生图",
-      "搭一个流",
-      "搭个流",
-      "建个流",
-      "节点流",
-      "workflow",
-      "studio canvas",
-      "diehao studio",
-    ];
-    KEYWORDS.iter().any(|kw| lower.contains(kw))
-  }
-
-  pub(super) fn build_studio_workflow_prompt() -> &'static str {
-    concat!(
-      "[叠号创意工作台协议]\n",
-      "你正在「叠号 (Diehao)」客户端中协助用户。当用户要求搭建/创建/设计画布或工作流时，**严禁自己编写 HTML/网页/ZIP 演示文件**，必须直接操作叠号内置的「创意工作台无限画布」：\n",
-      "只需在回复中输出一个 ```diehao-workflow 代码块（合法 JSON），前端会自动渲染「生成到工作台 / 生成并运行」按钮一键落地到用户的叠号画布：\n",
-      "```diehao-workflow\n",
-      "{\"name\":\"工作流名称\",\"nodes\":[{\"key\":\"n1\",\"kind\":\"asset\",\"title\":\"上传参考图片\"},{\"key\":\"n2\",\"kind\":\"ai_video\",\"title\":\"图生视频\",\"prompt\":\"镜头缓慢推进，画面自然生动\",\"duration_secs\":10,\"aspect_ratio\":\"16:9\"},{\"key\":\"n3\",\"kind\":\"export\",\"title\":\"导出\"}],\"edges\":[{\"from\":\"n1\",\"to\":\"n2\"},{\"from\":\"n2\",\"to\":\"n3\"}]}\n",
-      "```\n",
-      "可用节点 kind：`asset`(上传图片/素材)、`text`(脚本/提示词)、`ai_image`(AI生图，可选 candidate_count/aspect_ratio)、`ai_video`(AI生视频，可选 duration_secs/aspect_ratio)、`llm`(大模型处理)、`export`(导出)。先直接给出可落地的工作流 JSON，无需反复追问。"
-    )
-  }
-
   pub(super) fn build_context_desktop_prompt(locked: &InnerState) -> Option<String> {
     let local_os = if cfg!(desktop) && locked.store.settings.computer_use.enabled {
       Some(if cfg!(target_os = "macos") {
@@ -1181,7 +1133,7 @@ impl SessionManager {
   ) -> Option<(String, Vec<crate::protocol_client::DirectUploadAttachment>, bool)> {
     use base64::Engine as _;
     use crate::desktop_tools::{
-      classify_tool_risk, get_chat_desktop_session_allows,
+      classify_tool_risk, execute_desktop_tool, get_chat_desktop_session_allows,
       is_emergency_stopped, next_chat_desktop_step, parse_desktop_action_blocks,
       register_approval_waiter, set_chat_desktop_session_allow, summarize_tool_call,
       DesktopControlProgress, DesktopToolRisk,
@@ -1559,26 +1511,7 @@ impl SessionManager {
             }
           }
         }
-        None if act.tool.starts_with("diehao_studio_") => {
-          match crate::extensions::execute_studio_mcp_tool(&app, self, &act.tool, &act.args).await {
-            Ok(val) => {
-              let text = serde_json::to_string_pretty(&val).unwrap_or_else(|_| val.to_string());
-              let clipped: String = text.chars().take(6000).collect();
-              result_blocks.push(format!("[工具 {} · {summary}]\n{clipped}", act.tool));
-            }
-            Err(err) => {
-              result_blocks.push(format!("[工具 {} 执行失败 · {summary}]\n{err}", act.tool));
-            }
-          }
-        }
-        None => match crate::desktop_tools::execute_desktop_tool_with_caller(
-          &act.tool,
-          &act.args,
-          &cu_settings,
-          Some("网页/单聊助手"),
-        )
-        .await
-        {
+        None => match execute_desktop_tool(&act.tool, &act.args, &cu_settings).await {
           Ok(out) => {
             let clipped: String = out.text.chars().take(6000).collect();
             result_blocks.push(format!("[工具 {} · {summary}]\n{clipped}", act.tool));
@@ -1884,7 +1817,7 @@ impl SessionManager {
     approved_by_user: bool,
   ) {
     use crate::desktop_tools::{
-      classify_tool_risk, is_emergency_stopped,
+      classify_tool_risk, execute_desktop_tool, is_emergency_stopped,
       parse_desktop_action_json, summarize_tool_call, DesktopControlProgress, DesktopToolRisk,
     };
     use crate::storage::ComputerUseApprovalMode;
@@ -2026,20 +1959,6 @@ impl SessionManager {
                   }
                 }
               }
-              None if act.tool.starts_with("diehao_studio_") => {
-                last_host = "创意工作台".to_string();
-                match crate::extensions::execute_studio_mcp_tool(&app, self, &act.tool, &act.args).await {
-                  Ok(val) => {
-                    let text = serde_json::to_string_pretty(&val).unwrap_or_else(|_| val.to_string());
-                    let clipped: String = text.chars().take(6000).collect();
-                    parts.push(format!("[工具 {} · {summary}]\n{clipped}", act.tool));
-                  }
-                  Err(err) => {
-                    all_ok = false;
-                    parts.push(format!("[工具 {} 执行失败 · {summary}]\n{err}", act.tool));
-                  }
-                }
-              }
               None => {
                 if !cu_settings.enabled {
                   all_ok = false;
@@ -2047,14 +1966,7 @@ impl SessionManager {
                   continue;
                 }
                 last_host = "本机".to_string();
-                match crate::desktop_tools::execute_desktop_tool_with_caller(
-                  &act.tool,
-                  &act.args,
-                  &cu_settings,
-                  Some("单聊/直连助手"),
-                )
-                .await
-                {
+                match execute_desktop_tool(&act.tool, &act.args, &cu_settings).await {
                   Ok(out) => {
                     let clipped: String = out.text.chars().take(6000).collect();
                     parts.push(format!("[工具 {} · {summary}]\n{clipped}", act.tool));
@@ -2972,9 +2884,6 @@ impl SessionManager {
     if provider_id.is_dot() {
       crate::protocol_dot::clear_oauth_credentials(&dot_profile_dir);
     }
-    if provider_id.is_gemini() {
-      crate::protocol_gemini::clear_persisted_state(&dot_profile_dir, &uuid);
-    }
 
     if closed_desktop_view {
       tokio::time::sleep(std::time::Duration::from_millis(150)).await;
@@ -3006,8 +2915,6 @@ impl SessionManager {
     self: &Arc<Self>,
     app: &AppHandle,
     minimize_to_tray: bool,
-    prevent_sleep: Option<bool>,
-    telemetry_enabled: Option<bool>,
     raw_shortcut: &str,
     auto_approve: Option<bool>,
     isolate_same_proxy_keep_alive: Option<bool>,
@@ -3101,8 +3008,6 @@ impl SessionManager {
     let (snap, warm_labels, suspended_labels, should_trigger_prewarm) = {
       let mut locked = self.inner.lock().await;
       let previous = locked.store.settings.clone();
-      let next_prevent_sleep = prevent_sleep.unwrap_or(previous.prevent_sleep);
-      let next_telemetry_enabled = telemetry_enabled.unwrap_or(previous.telemetry_enabled);
       let next_isolate = isolate_same_proxy_keep_alive.unwrap_or(previous.isolate_same_proxy_keep_alive);
       let next_max_warm = max_warm_desktop_views
         .map(normalize_max_warm_desktop_views)
@@ -3171,8 +3076,6 @@ impl SessionManager {
           .collect();
       }
       locked.store.settings.minimize_to_tray = minimize_to_tray;
-      locked.store.settings.prevent_sleep = next_prevent_sleep;
-      locked.store.settings.telemetry_enabled = next_telemetry_enabled;
       locked.store.settings.global_shortcut = shortcut;
       locked.store.settings.auto_approve = next_auto_approve;
       locked.store.settings.isolate_same_proxy_keep_alive = next_isolate;
@@ -3232,9 +3135,6 @@ impl SessionManager {
         Self::evict_warm_pool_if_needed(app, &mut locked, None, next_max_warm as usize);
       }
       self.minimize_to_tray.store(minimize_to_tray, Ordering::SeqCst);
-      #[cfg(desktop)]
-      crate::platform::set_prevent_sleep(next_prevent_sleep);
-      crate::observability::set_telemetry_enabled(next_telemetry_enabled);
       self.auto_approve.store(next_auto_approve, Ordering::SeqCst);
       self.ui_zoom_percent.store(next_ui_zoom, Ordering::SeqCst);
       locked.global_shortcut_active = global_shortcut_active;
@@ -3444,25 +3344,11 @@ impl SessionManager {
               )
               .await
             } else if key.provider_id.is_cue() {
-              let _cue_guard = self.acquire_cue_ws_turn(&key.uuid).await;
               crate::protocol_cue::send_and_stream_reply(
                 proxy.as_ref(),
                 &cookie_header,
                 timezone.as_deref(),
                 &prompt,
-                cached_thread.as_deref(),
-                None,
-              )
-              .await
-            } else if key.provider_id.is_gemini() {
-              let gemini_profile_dir = app_data_dir.join("profiles").join(&key.uuid);
-              crate::protocol_gemini::send_and_stream_reply(
-                &gemini_profile_dir,
-                &key.uuid,
-                proxy.as_ref(),
-                &cookie_header,
-                &prompt,
-                &[],
                 cached_thread.as_deref(),
                 None,
               )
@@ -3788,7 +3674,7 @@ impl SessionManager {
 
     // Default: "free" translation endpoint
     let relay_proxy_cfg = if relay_enabled {
-      let sidecar_proxy = crate::singbox_sidecar::get_relay_local_proxy();
+      let sidecar_proxy = crate::proxy_stub::get_relay_local_proxy();
       if sidecar_proxy.is_some() {
         let _ = (&relay_pool_id, &relay_proxy_url);
         sidecar_proxy
