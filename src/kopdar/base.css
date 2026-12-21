@@ -1,0 +1,367 @@
+/* ==========================================================================
+   Kopdar · Dasar & kontrol
+   Lapisan ini menimpa gaya lama tanpa mengubah struktur atau perilaku.
+   ========================================================================== */
+
+/* Latar dekoratif lama (blob gradien) dimatikan: tidak punya fungsi,
+   menurunkan kontras, dan membuat layar terasa seperti template. */
+.lg-blobs,
+.lg-blob {
+  display: none;
+}
+
+/* Blur kaca hanya dipakai di bar navigasi (lihat mobile.css/desktop.css).
+   Permukaan lain padat agar teks selalu terbaca dan ringan di ponsel. */
+* {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+::selection {
+  background: var(--k-accent-soft);
+}
+
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Fokus keyboard yang jelas tanpa mengganggu sentuhan. */
+:where(button, [role="button"], [role="tab"], a, input, select, textarea, [tabindex]):focus-visible {
+  outline: none;
+  box-shadow: var(--k-focus);
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+  accent-color: var(--k-accent);
+}
+
+/* Scrollbar tipis dan netral (desktop). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--k-line-2) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--k-line-2);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--k-ink-3);
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* --------------------------------------------------------------------------
+   Tombol
+   -------------------------------------------------------------------------- */
+.btn {
+  height: var(--k-ctl);
+  padding: 0 var(--k-s-4);
+  border-radius: var(--k-r-md);
+  border: 1px solid var(--k-line-2);
+  background: var(--k-surface);
+  color: var(--k-ink);
+  font-size: var(--k-fs-13);
+  font-weight: 560;
+  letter-spacing: -0.005em;
+  gap: 6px;
+  box-shadow: none;
+  transition:
+    background-color var(--k-d-2) var(--k-ease),
+    border-color var(--k-d-2) var(--k-ease),
+    color var(--k-d-2) var(--k-ease),
+    transform var(--k-d-1) var(--k-ease),
+    opacity var(--k-d-2) var(--k-ease);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--k-fill);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+  background: var(--k-fill-2);
+}
+
+/* Aksi utama: tinta solid, satu per area. */
+.btn.primary {
+  background: var(--k-solid);
+  border-color: var(--k-solid);
+  color: var(--k-on-solid);
+  box-shadow: none;
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--k-solid) 86%, var(--k-bg));
+  border-color: transparent;
+}
+
+.btn.primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--k-solid) 78%, var(--k-bg));
+}
+
+.btn.danger {
+  background: var(--k-danger);
+  border-color: var(--k-danger);
+  color: #ffffff;
+}
+
+.btn.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--k-danger) 88%, #000000);
+}
+
+.btn.danger-outline {
+  background: transparent;
+  color: var(--k-danger);
+  border-color: color-mix(in srgb, var(--k-danger) 30%, transparent);
+}
+
+.btn.danger-outline:hover:not(:disabled) {
+  background: var(--k-danger-soft);
+  border-color: color-mix(in srgb, var(--k-danger) 55%, transparent);
+}
+
+.btn:disabled,
+.mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mini-test-btn {
+  height: var(--k-ctl);
+  padding: 0 var(--k-s-3);
+  font-size: var(--k-fs-12);
+}
+
+.mini-btn {
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--k-r-sm);
+  border: 1px solid var(--k-line-2);
+  background: var(--k-surface);
+  color: var(--k-ink);
+  font-size: var(--k-fs-12);
+  font-weight: 540;
+  transition:
+    background-color var(--k-d-2) var(--k-ease),
+    border-color var(--k-d-2) var(--k-ease),
+    transform var(--k-d-1) var(--k-ease);
+}
+
+.mini-btn:hover:not(:disabled) {
+  background: var(--k-fill);
+}
+
+.mini-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.mini-btn.danger,
+.mini-btn.danger-text {
+  color: var(--k-danger);
+}
+
+.mini-btn.primary-text {
+  color: var(--k-accent-ink);
+}
+
+.mini-link-btn {
+  color: var(--k-accent-ink);
+  font-size: var(--k-fs-12);
+  font-weight: 600;
+  border-radius: var(--k-r-xs);
+  transition: opacity var(--k-d-2) var(--k-ease);
+}
+
+.mini-link-btn:hover {
+  opacity: 0.75;
+}
+
+.mini-link-btn.danger {
+  color: var(--k-danger);
+}
+
+/* Tombol ikon bening: area sentuh 36px, ikon 18px. */
+.ghost-icon-btn,
+.wx-hdr-btn,
+.action-icon-btn {
+  border-radius: var(--k-r-md);
+  color: var(--k-ink-2);
+  transition:
+    background-color var(--k-d-2) var(--k-ease),
+    color var(--k-d-2) var(--k-ease),
+    transform var(--k-d-1) var(--k-ease);
+}
+
+.ghost-icon-btn:hover,
+.wx-hdr-btn:hover,
+.action-icon-btn:hover {
+  background: var(--k-fill);
+  color: var(--k-ink);
+}
+
+.ghost-icon-btn:active,
+.wx-hdr-btn:active,
+.action-icon-btn:active {
+  transform: scale(0.92);
+  background: var(--k-fill-2);
+}
+
+/* --------------------------------------------------------------------------
+   Input
+   -------------------------------------------------------------------------- */
+.modal-input,
+.modal-textarea,
+.modal-select,
+.setting-select,
+.chat-search-input,
+.wx-search-input {
+  border: 1px solid var(--k-line-2);
+  border-radius: var(--k-r-md);
+  background: var(--k-surface);
+  color: var(--k-ink);
+  font-size: var(--k-fs-14);
+  transition:
+    border-color var(--k-d-2) var(--k-ease),
+    box-shadow var(--k-d-2) var(--k-ease),
+    background-color var(--k-d-2) var(--k-ease);
+}
+
+.modal-input {
+  height: 40px;
+  padding: 0 var(--k-s-3);
+}
+
+.modal-textarea {
+  padding: 10px var(--k-s-3);
+  line-height: var(--k-lh-body);
+}
+
+.modal-input::placeholder,
+.modal-textarea::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: var(--k-ink-3);
+}
+
+.modal-input:hover:not(:focus):not(:disabled),
+.modal-textarea:hover:not(:focus):not(:disabled) {
+  border-color: color-mix(in srgb, var(--k-ink) 22%, transparent);
+}
+
+.modal-input:focus,
+.modal-textarea:focus,
+.modal-select:focus,
+.setting-select:focus {
+  background: var(--k-surface);
+  border-color: var(--k-accent);
+  box-shadow: 0 0 0 3px var(--k-accent-soft);
+}
+
+select.modal-input,
+.modal-select,
+.setting-select {
+  height: 40px;
+  padding: 0 32px 0 var(--k-s-3);
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23878781' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   Teks bantuan & status
+   -------------------------------------------------------------------------- */
+.modal-title {
+  font-size: var(--k-fs-17);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--k-ink);
+  line-height: var(--k-lh-tight);
+}
+
+.modal-desc {
+  font-size: var(--k-fs-13);
+  color: var(--k-ink-2);
+  line-height: var(--k-lh-body);
+}
+
+.modal-hint {
+  font-size: var(--k-fs-12);
+  color: var(--k-ink-3);
+}
+
+.proxy-test-box.ok {
+  background: var(--k-ok-soft);
+  border-color: transparent;
+  color: var(--k-ok);
+}
+
+.proxy-test-box.err {
+  background: var(--k-danger-soft);
+  border-color: transparent;
+  color: var(--k-danger);
+}
+
+/* Keadaan kosong: tenang, berpusat, satu kalimat penjelas. */
+.empty-list,
+.empty-state,
+.wx-empty,
+.wx-contact-empty {
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-13);
+  line-height: var(--k-lh-body);
+}
+
+.empty-icon-circle {
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+  box-shadow: none;
+  border: none;
+}
+
+/* Lensa geser (indikator segmen) = thumb iOS yang tenang. */
+.lg-lens {
+  background: var(--k-surface);
+  border: 0.5px solid var(--k-line);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+:root[data-theme="dark"] .lg-lens {
+  background: #3a3a3c;
+  border-color: transparent;
+}
+
+.lg-lens-tail {
+  display: none;
+}

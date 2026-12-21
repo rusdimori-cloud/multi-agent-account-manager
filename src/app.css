@@ -1,0 +1,12 @@
+/* Urutan lapisan: gaya lama di "legacy", design system Kopdar di atasnya.
+   Lapisan yang lebih akhir menang tanpa perlu menaikkan spesifisitas selector. */
+@layer legacy, kopdar;
+@import "./styles.css" layer(legacy);
+@import "./kopdar/tokens.css" layer(kopdar);
+@import "./kopdar/base.css" layer(kopdar);
+@import "./kopdar/mobile.css" layer(kopdar);
+@import "./kopdar/chat.css" layer(kopdar);
+@import "./kopdar/overlays.css" layer(kopdar);
+@import "./kopdar/lists.css" layer(kopdar);
+@import "./kopdar/desktop.css" layer(kopdar);
+@import "./kopdar/motion.css" layer(kopdar);

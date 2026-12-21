@@ -1,35 +1,71 @@
 import { english } from "./locales/en";
+import { indonesian } from "./locales/id";
+import { BACKEND_EXACT_ID } from "./locales/backend-id";
 
-export type AppLanguage = "zh-CN" | "en";
+export type AppLanguage = "zh-CN" | "en" | "id";
 
 const LANGUAGE_STORAGE_KEY = "maam_language";
 const translations: Readonly<Record<string, string>> = english;
+const translationsId: Readonly<Record<string, string>> = indonesian;
+
+function isAppLanguage(value: unknown): value is AppLanguage {
+  return value === "zh-CN" || value === "en" || value === "id";
+}
 
 function loadLanguage(): AppLanguage {
   try {
     const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (saved === "zh-CN" || saved === "en") return saved;
+    if (isAppLanguage(saved)) return saved;
   } catch {
   }
-  return /^zh(?:-|$)/i.test(navigator.language) ? "zh-CN" : "en";
+  if (/^zh(?:-|$)/i.test(navigator.language)) return "zh-CN";
+  if (/^en(?:-|$)/i.test(navigator.language)) return "en";
+  // Kopdar dibuat untuk pengguna Indonesia: bahasa Indonesia jadi bawaan.
+  return "id";
 }
+
+const DOCUMENT_TITLES: Record<AppLanguage, string> = {
+  "zh-CN": "Muse AI Kopdar",
+  en: "Muse AI Kopdar · AI Account Manager",
+  id: "Muse AI Kopdar · Pengelola Akun AI",
+};
 
 let language = loadLanguage();
 document.documentElement.lang = language;
-document.title = language === "en" ? "叠号 · AI Account Manager" : "叠号";
+document.title = DOCUMENT_TITLES[language];
 
 export function getLanguage(): AppLanguage {
   return language;
 }
 
+/** Bahasa untuk komponen native (menu tray, dialog sistem) yang hanya mendukung zh-CN/en. */
+export function getNativeLanguage(): "zh-CN" | "en" {
+  return language === "zh-CN" ? "zh-CN" : "en";
+}
+
+export function isAppLanguageValue(value: unknown): value is AppLanguage {
+  return isAppLanguage(value);
+}
+
 export function setLanguage(next: AppLanguage): void {
   language = next;
   document.documentElement.lang = next;
-  document.title = next === "en" ? "叠号 · AI Account Manager" : "叠号";
+  document.title = DOCUMENT_TITLES[next];
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
   } catch {
   }
+}
+
+/** Kamus aktif, dengan bahasa Inggris sebagai cadangan untuk bahasa Indonesia. */
+function lookup(source: string): string | null {
+  if (language === "id") {
+    if (Object.hasOwn(translationsId, source)) return translationsId[source];
+    if (Object.hasOwn(translations, source)) return translations[source];
+    return null;
+  }
+  if (language === "en" && Object.hasOwn(translations, source)) return translations[source];
+  return null;
 }
 
 export function escapeHtml(value: string): string {
@@ -51,12 +87,13 @@ function interpolate(message: string, values: MessageValue[]): string {
 }
 
 export function t(source: string, ...values: MessageValue[]): string {
-  const message = language === "en" && Object.hasOwn(translations, source) ? translations[source] : source;
+  const message = lookup(source) ?? source;
   return interpolate(message, values);
 }
 
 export function tHtml(source: string, ...values: MessageValue[]): string {
-  const message = language === "en" && Object.hasOwn(translations, source) ? escapeHtml(translations[source]) : source;
+  const found = lookup(source);
+  const message = found !== null ? escapeHtml(found) : source;
   return interpolate(message, values);
 }
 
@@ -492,11 +529,149 @@ const BACKEND_PATTERN_RULES: ReadonlyArray<readonly [RegExp, (...args: string[])
   [/^已将\s*(\d+)\s*个账号切回网页端模式$/, (_, n) => `Switched ${n} accounts back to web view mode`],
 ];
 
+const BACKEND_PATTERN_RULES_ID: ReadonlyArray<readonly [RegExp, (...args: string[]) => string]> = [
+  [/^(.+?)\s*·\s*每日$/, (_, p) => `${tBackend(p)} · Harian`],
+  [/^(.+?)\s*·\s*每月$/, (_, p) => `${tBackend(p)} · Bulanan`],
+  [/^(?:已使用|已用)\s*(\d+(?:\.\d+)?)%$/, (_, pct) => `Terpakai ${pct}%`],
+  [/^已用\s*(.+?)\s*\/\s*(.+)$/, (_, u, total) => `Terpakai ${u} / ${total}`],
+  [/^(\d+(?:\.\d+)?)%（剩余\s*(.+?)）$/, (_, pct, rem) => `${pct}% (sisa ${rem})`],
+  [/^剩余\s*(\d+(?:\.\d+)?)%$/, (_, pct) => `Sisa ${pct}%`],
+  [/^剩余(?:额度)?\s*(.+)$/, (_, rem) => `Sisa ${rem}`],
+  [/^余\s*(.+?)\s*积分$/, (_, rem) => `Sisa ${rem} kredit`],
+  [/^余\s*(.+)$/, (_, rem) => `Sisa ${rem}`],
+  [/^(.+?)\s*积分$/, (_, n) => `${n} kredit`],
+  [/^Credits 余额\s*(.+)$/, (_, bal) => `Kredit: ${bal}`],
+  [/^当前\s*(.+?)\s*\/\s*(.+)$/, (_, cur, max) => `${cur} / ${max}`],
+  [/^今天\s*(.+?)\s*重置$/, (_, tm) => `Reset hari ini ${tm}`],
+  [/^明天\s*(.+?)\s*重置$/, (_, tm) => `Reset besok ${tm}`],
+  [/^(?:将在\s*)?(\d{4})年(\d{1,2})月(\d{1,2})日(?:\s*([0-9:]+))?\s*重置$/, (_, y, m, d, tm) => (tm ? `Reset ${d}/${m}/${y} ${tm}` : `Reset ${d}/${m}/${y}`)],
+  [/^(?:将在\s*)?(\d{1,2})月(\d{1,2})日(?:\s*([0-9:]+))?\s*重置$/, (_, m, d, tm) => (tm ? `Reset ${d}/${m} ${tm}` : `Reset ${d}/${m}`)],
+  [/^每周([一二三四五六日天])(?:\s*([0-9:]+))?\s*重置$/, (_, wd, tm) => `Reset tiap ${ID_WEEKDAYS[wd] ?? wd}${tm ? ` ${tm}` : ""}`],
+  [/^每周([一二三四五六日天])$/, (_, wd) => `Tiap ${ID_WEEKDAYS[wd] ?? wd}`],
+  [/^(?:每周限额将在|周限额重置时间[:：]?|将在)\s*(.+?)\s*重置$/, (_, val) => `Reset ${tBackend(val)}`],
+  [/^(?:每周限额将在|周限额重置时间[:：]?|将在)\s*(.+)$/, (_, val) => `Reset ${tBackend(val)}`],
+  [/^约\s*(\d+)\s*天后重置$/, (_, d) => `Reset dalam ~${d} hari`],
+  [/^约\s*(\d+)\s*小时\s*(\d+)\s*分\s*后重置$/, (_, h, m) => `Reset dalam ~${h} j ${m} m`],
+  [/^约\s*(\d+)\s*小时后重置$/, (_, h) => `Reset dalam ~${h} jam`],
+  [/^约\s*(\d+)\s*分钟后重置$/, (_, m) => `Reset dalam ~${m} menit`],
+  [/^(.+?)\s*重置$/, (_, tm) => `Reset ${tBackend(tm)}`],
+  [/^周期[:：]\s*(.+)$/, (_, period) => `Periode: ${period}`],
+  [/^有效期至\s*(.+)$/, (_, d) => `Berlaku sampai ${d}`],
+  [/^(.+?)额度$/, (_, name) => `Kuota ${tBackend(name)}`],
+  [/^已开启自动同步（每\s*(\d+)\s*分钟\s*\/\s*登录变更即时触发）$/, (_, mins) => `Sinkron otomatis aktif (tiap ${mins} menit / langsung saat masuk)`],
+  [/^已开启自动同步（每\s*(\d+)\s*分钟）$/, (_, mins) => `Sinkron otomatis aktif (tiap ${mins} menit)`],
+  [/^(启动|恢复)检查：本地已是最新$/, (_, phase) => `Cek saat ${phase === "启动" ? "dibuka" : "dilanjutkan"}: sudah terbaru`],
+  [
+    /^(启动|恢复)已自动合并（新增\s*(\d+)\s*\/\s*更新\s*(\d+)\s*账号(?:\s*\/\s*同步\s*(\d+)\s*登录态)?）$/,
+    (_, phase, a, u, c) =>
+      `Digabung otomatis saat ${phase === "启动" ? "dibuka" : "dilanjutkan"} (+${a} baru, ${u} diperbarui${c ? `, ${c} sesi` : ""})`,
+  ],
+  [/^已注册并登录自建账号\s+(.+)$/, (_, u) => `Terdaftar dan masuk sebagai ${u}`],
+  [/^已登录自建账号\s+(.+)$/, (_, u) => `Masuk sebagai ${u}`],
+  [/^已同步\s*(\d+)\s*条最新消息与变更$/, (_, n) => `${n} pesan dan perubahan terbaru tersinkron`],
+  [/^自建同步连接成功，云端已有快照（版本\s*#(\d+)）$/, (_, rev) => `Sinkron server sendiri terhubung; snapshot ditemukan (v${rev})`],
+  [/^Muse VM 状态异常 \(([^)]+)\)，回退 WebView$/, (_, st) => `Status VM Muse tidak normal (${st}); beralih ke WebView`],
+  [/^(启动|恢复)自动拉取跳过：(.*)$/, (_, phase, reason) => `Tarik otomatis saat ${phase === "启动" ? "dibuka" : "dilanjutkan"} dilewati: ${tBackend(reason)}`],
+  [/^(启动|恢复)自动合并失败：(.*)$/, (_, phase, reason) => `Gabung otomatis saat ${phase === "启动" ? "dibuka" : "dilanjutkan"} gagal: ${tBackend(reason)}`],
+  [
+    /^同步完成：新增\s*(\d+)\s*个账号，更新\s*(\d+)\s*个账号，写入\s*(\d+)\s*个账号登录态(?:，合并\s*(\d+)\s*个代理池)?(?:，代理池启动失败（(.*?)）)?(?:，(\d+)\s*个账号登录态写入失败（(.*)）)?$/,
+    (_, a, u, c, pools, proxyErr, failCnt, failErr) =>
+      `Sinkron selesai: +${a} baru, ${u} diperbarui, ${c} sesi ditulis${pools ? `, ${pools} kumpulan proxy digabung` : ""}${proxyErr ? `, kumpulan proxy gagal dijalankan (${tBackend(proxyErr)})` : ""}${failCnt ? `, ${failCnt} gagal (${tBackend(failErr || "")})` : ""}`,
+  ],
+  [/^自动(上传|加密|解密|同步打包)失败：(.*)$/, (_, kind, reason) => {
+    const map: Record<string, string> = { "上传": "Unggah", "加密": "Enkripsi", "解密": "Dekripsi", "同步打包": "Pengemasan" };
+    return `${map[kind] ?? "Sinkron"} otomatis gagal: ${tBackend(reason)}`;
+  }],
+  [/^已同步 Cue Agent\/角色列表（共\s*(\d+)\s*个）$/, (_, count) => `Peran Cue tersinkron (${count} total)`],
+  [/^已为「(.+?)」开启原生轻量单聊，已释放网页视图$/, (_, alias) => `Obrolan ringan aktif untuk "${alias}" dan tampilan web dilepas`],
+  [/^已将「(.+?)」切换回网页端模式$/, (_, alias) => `"${alias}" kembali ke tampilan web`],
+  [/^已为「(.+?)」刷新代理会话 IP$/, (_, alias) => `IP sesi proxy "${alias}" diganti`],
+  [/^已切换 Cue 角色：(.+)$/, (_, name) => `Peran Cue diganti: ${name}`],
+  [/^已切换到话题：(.+)$/, (_, title) => `Pindah ke topik: ${title}`],
+  [/^已归档并开启新的\s*(.+?)\s*对话$/, (_, name) => `Diarsipkan dan chat ${tBackend(name)} baru dimulai`],
+  [/^已添加自定义隔离站点「(.+?)」$/, (_, name) => `Situs kustom "${name}" ditambahkan`],
+  [/^已删除自定义站点「(.+?)」$/, (_, name) => `Situs kustom "${name}" dihapus`],
+  [/^已导出对话记录至下载目录：(.+)$/, (_, file) => `Chat diekspor ke Unduhan: ${file}`],
+  [/^已导出抓包诊断（(\d+)\s*条请求\/帧，(\d+)\s*条脚本线索）：(.+)$/, (_, r, sc, pth) => `Diagnostik diekspor (${r} permintaan/frame, ${sc} petunjuk skrip): ${pth}`],
+  [/^Cloudflare 槽位 \[(.+?)\] 连接成功，已检测到云端备份$/, (_, slot) => `Terhubung ke slot Cloudflare [${slot}]; cadangan ditemukan`],
+  [/^Cloudflare 槽位 \[(.+?)\] 可用（尚无数据，上传后将自动绑定此口令）$/, (_, slot) => `Slot Cloudflare [${slot}] siap (kosong; unggahan pertama mengikat token ini)`],
+  [/^GitHub Gist 连接成功，已检测到文件\s*(.+)$/, (_, file) => `Terhubung ke GitHub Gist; file ${file} ditemukan`],
+  [/^GitHub Gist 连接成功（尚未包含\s*(.+?)，上传后将写入）$/, (_, file) => `Terhubung ke GitHub Gist (${file} belum ada; dibuat saat mengunggah)`],
+  [/^GitHub Token 验证通过（(.+?)），首次上传将自动创建私有 Gist$/, (_, login) => `Token GitHub terverifikasi (${login}); unggahan pertama membuat Gist privat`],
+  [/^(打开独立会话页面失败|连接云同步服务失败|页面加载失败|OpenAI 授权失败|拉起系统浏览器完成 Google 授权失败|拉起系统浏览器失败|Hark 授权失败|写入 Cookie 失败|读取账号 Cookie 失败|访问 Windows WebView2 失败|提交账号记录写盘失败|下载更新包失败|网络请求失败|拉取交流群配置失败|加密上传失败|上传到 Cloudflare 槽位失败|上传到 GitHub Gist 失败|上传到 HTTP 端点失败|从 GitHub Gist 拉取失败|从 Cloudflare 槽位拉取失败|从 HTTP 端点拉取失败|构造 WS 请求失败|连接实时同步通道失败|创建媒体缓存目录失败|写入下载媒体失败|序列化增量事件失败|编码增量事件失败|编码加密附件失败|Muse lease-vm 失败|无法创建临时下载目录|代理配置未就绪)[:：]?\s*(.*)$/, (_, prefix, rest) => {
+    const labelMap: Record<string, string> = {
+      "打开独立会话页面失败": "Sesi gagal dibuka",
+      "连接云同步服务失败": "Gagal terhubung ke sinkron cloud",
+      "页面加载失败": "Halaman gagal dimuat",
+      "OpenAI 授权失败": "Izin OpenAI gagal",
+      "拉起系统浏览器完成 Google 授权失败": "Browser sistem gagal dibuka untuk masuk Google",
+      "拉起系统浏览器失败": "Browser sistem gagal dibuka",
+      "Hark 授权失败": "Izin Hark gagal",
+      "写入 Cookie 失败": "Cookie gagal ditulis",
+      "读取账号 Cookie 失败": "Cookie akun gagal dibaca",
+      "访问 Windows WebView2 失败": "Gagal mengakses Windows WebView2",
+      "提交账号记录写盘失败": "Data akun gagal disimpan",
+      "下载更新包失败": "Pembaruan gagal diunduh",
+      "网络请求失败": "Permintaan jaringan gagal",
+      "拉取交流群配置失败": "Info komunitas gagal diambil",
+      "加密上传失败": "Unggahan terenkripsi gagal",
+      "上传到 Cloudflare 槽位失败": "Unggah ke Cloudflare gagal",
+      "上传到 GitHub Gist 失败": "Unggah ke GitHub Gist gagal",
+      "上传到 HTTP 端点失败": "Unggah ke endpoint HTTP gagal",
+      "从 GitHub Gist 拉取失败": "Tarik dari GitHub Gist gagal",
+      "从 Cloudflare 槽位拉取失败": "Tarik dari Cloudflare gagal",
+      "从 HTTP 端点拉取失败": "Tarik dari endpoint HTTP gagal",
+      "构造 WS 请求失败": "Permintaan WebSocket gagal dibuat",
+      "连接实时同步通道失败": "Gagal terhubung ke kanal sinkron real-time",
+      "创建媒体缓存目录失败": "Direktori cache media gagal dibuat",
+      "写入下载媒体失败": "Media unduhan gagal ditulis",
+      "序列化增量事件失败": "Event bertahap gagal diserialisasi",
+      "编码增量事件失败": "Event bertahap gagal dienkode",
+      "编码加密附件失败": "Lampiran terenkripsi gagal dienkode",
+      "Muse lease-vm 失败": "Muse lease-vm gagal",
+      "无法创建临时下载目录": "Direktori unduhan sementara gagal dibuat",
+      "代理配置未就绪": "Konfigurasi proxy belum siap",
+    };
+    const head = labelMap[prefix] ?? "Operasi gagal";
+    return rest ? `${head}: ${tBackend(rest)}` : head;
+  }],
+  [/^(?:ChatGPT|Cue) 登录已失效 \(HTTP (\d+)\)$/, (_, code) => `Sesi masuk berakhir (HTTP ${code})`],
+  [/^小豆(?:会话|登录态)已失效\s*\(([^)]+)\)$/, (_, code) => `Sesi Xiaodou berakhir (${code})`],
+  [/^(.+?)（HTTP\s*(\d+)）$/, (_, msg, code) => `${tBackend(msg)} (HTTP ${code})`],
+  [/^(.+?)\s*\(HTTP\s*(\d+)\)$/, (_, msg, code) => `${tBackend(msg)} (HTTP ${code})`],
+  [/^解析上传附件「(.+?)」失败[:：]\s*(.*)$/, (_, name, err) => `Lampiran "${name}" gagal dibaca: ${tBackend(err)}`],
+  [/^缓存上传附件「(.+?)」失败[:：]\s*(.*)$/, (_, name, err) => `Lampiran "${name}" gagal disimpan sementara: ${tBackend(err)}`],
+  [/^读取缓存媒体失败[:：]\s*(.*)$/, (_, err) => `Media tersimpan gagal dibaca: ${tBackend(err)}`],
+  [/^保存文件失败[:：]\s*(.*)$/, (_, err) => `File gagal disimpan: ${tBackend(err)}`],
+  [/^指挥派单\s*·\s*R(\d+)$/, (_, r) => `Pembagian tugas komandan · R${r}`],
+  [/^已将\s*(\d+)\s*个账号切换为原生轻量模式$/, (_, n) => `${n} akun dipindah ke mode ringan`],
+  [/^已将\s*(\d+)\s*个账号切回网页端模式$/, (_, n) => `${n} akun dikembalikan ke mode web`],
+];
+
+const ID_WEEKDAYS: Record<string, string> = {
+  "一": "Senin",
+  "二": "Selasa",
+  "三": "Rabu",
+  "四": "Kamis",
+  "五": "Jumat",
+  "六": "Sabtu",
+  "日": "Minggu",
+  "天": "Minggu",
+};
+
 export function tBackend(source: string): string {
-  if (language !== "en" || !source || !CJK_RE.test(source)) {
+  if (language === "zh-CN" || !source || !CJK_RE.test(source)) {
     return source;
   }
   const trimmed = source.trim();
+  if (language === "id") {
+    if (Object.hasOwn(translationsId, trimmed)) return translationsId[trimmed];
+    if (Object.hasOwn(BACKEND_EXACT_ID, trimmed)) return BACKEND_EXACT_ID[trimmed];
+    for (const [re, formatter] of BACKEND_PATTERN_RULES_ID) {
+      const match = trimmed.match(re);
+      if (match) return formatter(...match);
+    }
+  }
   if (Object.hasOwn(translations, trimmed)) {
     return translations[trimmed];
   }

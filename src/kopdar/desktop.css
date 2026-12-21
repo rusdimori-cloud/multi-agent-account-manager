@@ -1,0 +1,415 @@
+/* ==========================================================================
+   Kopdar · Desktop (macOS / Windows)
+   Tata letak tetap sama (rail, daftar, panggung, resizer). Yang berubah:
+   permukaan. Bingkai luar abu, daftar menyatu dengan bingkai, panggung chat
+   satu-satunya kartu terangkat, sehingga mata langsung ke percakapan.
+   ========================================================================== */
+
+:root {
+  --k-desk-shell: #f3f3f1;
+  --k-desk-stage: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  --k-desk-shell: #121213;
+  --k-desk-stage: #1b1b1d;
+}
+
+.desktop-shell.wx-desktop,
+:root[data-theme="dark"] .desktop-shell.wx-desktop {
+  --wx-list-bg: transparent;
+  --wx-rail-bg: transparent;
+  --wx-stage-bg: var(--k-desk-stage);
+  --wx-header-bg: var(--k-desk-stage);
+  --wx-composer-bg: var(--k-desk-stage);
+  --wx-drawer-bg: var(--k-desk-shell);
+  --wx-list-hover: var(--k-fill);
+  --wx-list-active: var(--k-fill-2);
+  background: var(--k-desk-shell);
+}
+
+/* Panel: rail & daftar menyatu dengan bingkai; panggung terangkat. */
+.wx-desktop .wx-rail,
+.wx-desktop .wx-middle-col,
+.wx-desktop .wx-split-social-list-col,
+.wx-desktop .wx-rail.wx-split-right-rail.lg-dock-rail {
+  background: transparent;
+  border: none !important;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.wx-desktop .wx-stage,
+.wx-desktop .wx-split-social-pane {
+  background: var(--k-desk-stage);
+  border: 0.5px solid var(--k-line-2);
+  border-radius: var(--k-r-lg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.03);
+}
+
+:root[data-theme="dark"] .wx-desktop .wx-stage,
+:root[data-theme="dark"] .wx-desktop .wx-split-social-pane {
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+}
+
+.wx-desktop .group-messages,
+.wx-desktop .group-chat-header,
+.wx-desktop .group-composer,
+.wx-desktop .wx-stage-header {
+  background: transparent;
+}
+
+.wx-desktop .wx-stage-header,
+.wx-desktop .group-chat-header {
+  border-bottom: 0.5px solid var(--k-line-2);
+}
+
+/* Lebar baca nyaman: pesan dan komposer tidak membentang penuh di layar lebar. */
+.wx-desktop .group-messages > * {
+  width: 100%;
+  max-width: 820px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.wx-desktop .group-messages > .group-msg.user {
+  width: auto;
+  max-width: min(620px, 85%);
+  margin-right: max(0px, calc((100% - 820px) / 2));
+}
+
+.wx-desktop .group-messages > .group-msg.assistant {
+  margin-left: max(0px, calc((100% - 820px) / 2));
+}
+
+/* ---------- Topbar ---------- */
+.glass-topbar,
+.wx-desktop .glass-topbar {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.glass-topbar-title {
+  font-size: var(--k-fs-14);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--k-ink);
+}
+
+.lg-topbar-chip {
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: transparent;
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-13);
+  font-weight: 550;
+  transition: background-color var(--k-d-2) var(--k-ease), color var(--k-d-2) var(--k-ease);
+}
+
+.lg-topbar-chip:hover {
+  background: var(--k-fill);
+  color: var(--k-ink);
+}
+
+.lg-topbar-chip.active {
+  background: var(--k-fill-2);
+  color: var(--k-ink);
+  border: none;
+}
+
+.glass-seg-pill {
+  padding: 2px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill-2);
+}
+
+.glass-seg-btn {
+  height: 28px;
+  padding: 0 10px;
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-12);
+  transition: color var(--k-d-2) var(--k-ease);
+}
+
+.glass-seg-btn:hover {
+  color: var(--k-ink);
+}
+
+.glass-seg-btn.active,
+:root[data-theme="dark"] .glass-seg-btn.active {
+  color: var(--k-ink);
+}
+
+.glass-seg-pill .lg-lens {
+  border-radius: var(--k-r-full);
+}
+
+.glass-cmd-pill,
+.glass-icon-pill,
+.glass-account-pill {
+  height: 32px;
+  border: 0.5px solid var(--k-line-2);
+  background: var(--k-surface);
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-12);
+  transition: background-color var(--k-d-2) var(--k-ease), color var(--k-d-2) var(--k-ease),
+    border-color var(--k-d-2) var(--k-ease);
+}
+
+.glass-icon-pill {
+  width: 32px;
+  border-radius: var(--k-r-full);
+}
+
+.glass-cmd-pill:hover,
+.glass-icon-pill:hover,
+.glass-account-pill:hover {
+  background: var(--k-surface);
+  border-color: color-mix(in srgb, var(--k-ink) 25%, transparent);
+  color: var(--k-ink);
+}
+
+.glass-cmd-kbd {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--k-fill-2);
+  color: var(--k-ink-2);
+  font-family: var(--k-font);
+  font-size: var(--k-fs-11);
+  font-weight: 600;
+}
+
+.glass-account-avatar,
+.me-profile-avatar,
+.account-banner-avatar {
+  background: var(--k-solid);
+  color: var(--k-on-solid);
+}
+
+/* ---------- Rail (penyedia) ---------- */
+.wx-desktop .wx-rail-btn,
+.lg-dock-rail .wx-rail-btn,
+.lg-dock-rail .wx-rail-util-btn {
+  color: var(--k-ink-2);
+  border-radius: var(--k-r-md);
+  transition: background-color var(--k-d-2) var(--k-ease), color var(--k-d-2) var(--k-ease),
+    transform var(--k-d-1) var(--k-ease);
+}
+
+.wx-desktop .wx-rail-btn:hover,
+.lg-dock-rail .wx-rail-util-btn:hover {
+  background: var(--k-fill);
+  color: var(--k-ink);
+}
+
+.wx-desktop .wx-rail-btn:active,
+.lg-dock-rail .wx-rail-util-btn:active {
+  transform: scale(0.92);
+}
+
+.wx-desktop .wx-rail-btn.active {
+  color: var(--k-ink);
+  background: transparent;
+}
+
+.wx-desktop .wx-rail .lg-lens {
+  border-radius: var(--k-r-md);
+  background: var(--k-surface);
+  border: 0.5px solid var(--k-line-2);
+  box-shadow: var(--k-shadow-1);
+}
+
+.lg-dock-app-tile.ai-prov,
+:root[data-theme="dark"] .lg-dock-app-tile.ai-prov {
+  background: var(--k-surface);
+  border: 0.5px solid var(--k-line-2);
+  box-shadow: none;
+}
+
+.lg-dock-domain-switch {
+  background: var(--k-fill-2);
+  border: none;
+}
+
+.lg-dock-domain-btn.active,
+:root[data-theme="dark"] .lg-dock-domain-btn.active {
+  background: var(--k-surface);
+  color: var(--k-ink);
+  box-shadow: var(--k-shadow-1);
+}
+
+.lg-dock-dot.unread,
+.wx-badge-dot {
+  background: var(--k-danger);
+}
+
+.wx-rail-divider,
+.lg-dock-sep {
+  background: var(--k-line-2);
+}
+
+/* ---------- Kolom daftar ---------- */
+.wx-desktop .wx-search-bar,
+.wx-desktop .wx-middle-col .wx-search-bar {
+  background: transparent;
+  border-bottom: none;
+}
+
+.wx-search-box,
+.wx-desktop .wx-search-box {
+  height: 34px;
+  padding: 0 10px;
+  gap: 6px;
+  border: 0.5px solid var(--k-line-2);
+  border-radius: var(--k-r-sm);
+  background: var(--k-surface);
+  transition: border-color var(--k-d-2) var(--k-ease), box-shadow var(--k-d-2) var(--k-ease);
+}
+
+.wx-search-box:focus-within {
+  border-color: var(--k-accent);
+  box-shadow: 0 0 0 3px var(--k-accent-soft);
+}
+
+.wx-search-icon {
+  color: var(--k-ink-3);
+}
+
+.wx-desktop .wx-search-input,
+.wx-search-box .wx-search-input,
+.wx-search-box .wx-search-input:focus {
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--k-fs-13);
+}
+
+.wx-plus-btn,
+.wx-desktop .wx-plus-btn {
+  width: 34px;
+  height: 34px;
+  border: 0.5px solid var(--k-line-2);
+  border-radius: var(--k-r-sm);
+  background: var(--k-surface);
+  color: var(--k-ink-2);
+  transition: background-color var(--k-d-2) var(--k-ease), color var(--k-d-2) var(--k-ease);
+}
+
+.wx-plus-btn:hover {
+  color: var(--k-ink);
+  border-color: color-mix(in srgb, var(--k-ink) 25%, transparent);
+}
+
+.wx-sort-toggle-btn.active {
+  color: var(--k-accent-ink);
+  background: var(--k-accent-soft);
+}
+
+.wx-desktop .wx-chat-row {
+  margin: 1px 6px;
+  padding: 9px 10px;
+  border-radius: var(--k-r-md);
+  transition: background-color var(--k-d-1) var(--k-ease);
+}
+
+.wx-desktop .wx-chat-row:hover {
+  background: var(--k-fill);
+}
+
+.wx-desktop .wx-chat-row.active {
+  background: var(--k-surface);
+  box-shadow: 0 0 0 0.5px var(--k-line-2), var(--k-shadow-1);
+}
+
+.wx-desktop .wx-chat-name {
+  font-size: var(--k-fs-14);
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.wx-desktop .wx-chat-preview {
+  font-size: var(--k-fs-12);
+  color: var(--k-ink-2);
+}
+
+.wx-desktop .wx-chat-avatar {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+}
+
+.wx-desktop .wx-presence-dot {
+  border-color: var(--k-desk-shell);
+}
+
+.wx-desktop .wx-micro-badge {
+  box-shadow: 0 0 0 2px var(--k-desk-shell);
+}
+
+/* Pegangan panel */
+.wx-seam-toggle-btn,
+:root[data-theme="dark"] .wx-seam-toggle-btn {
+  background: var(--k-surface);
+  border: 0.5px solid var(--k-line-2);
+  color: var(--k-ink-2);
+  box-shadow: var(--k-shadow-1);
+}
+
+.wx-seam-toggle-btn:hover,
+:root[data-theme="dark"] .wx-seam-toggle-btn:hover {
+  background: var(--k-surface);
+  color: var(--k-ink);
+  border-color: color-mix(in srgb, var(--k-ink) 25%, transparent);
+}
+
+.wx-col-resizer:hover::after,
+body.wx-split-dragging .wx-split-resizer::after {
+  background: var(--k-accent-line);
+}
+
+/* Komposer desktop */
+.wx-desktop .group-composer {
+  padding: 12px max(var(--k-s-5), calc((100% - 820px) / 2)) 16px;
+  border-top: none;
+}
+
+.wx-desktop .group-input-row {
+  padding: 6px;
+  border: 0.5px solid var(--k-line-2);
+  border-radius: 24px;
+  background: var(--k-desk-stage);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+
+.wx-desktop .group-input-row .composer-input-box {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.wx-desktop .group-input-row .composer-input-box:focus-within {
+  box-shadow: none;
+}
+
+/* Tombol jendela */
+.wx-win-btn {
+  border-radius: var(--k-r-sm);
+  color: var(--k-ink-2);
+  transition: background-color var(--k-d-1) var(--k-ease), color var(--k-d-1) var(--k-ease);
+}
+
+.wx-win-btn:hover {
+  background: var(--k-fill-2);
+  color: var(--k-ink);
+}
+
+.wx-win-btn.close:hover {
+  background: #e81123;
+  color: #ffffff;
+}

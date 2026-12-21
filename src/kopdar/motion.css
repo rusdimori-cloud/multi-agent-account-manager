@@ -1,0 +1,181 @@
+/* ==========================================================================
+   Kopdar · Gerak
+   Semua durasi dan kurva dari token. Tujuan tiap animasi:
+   - k-sheet-up / k-push-in / k-view-pop: menjelaskan arah navigasi.
+   - k-menu-in / k-pop-in / k-toast-in: menunjukkan asal lapisan baru.
+   - k-fade: pergantian tab tanpa lompatan visual.
+   - k-shimmer / k-pulse: menandai proses yang sedang berjalan.
+   ========================================================================== */
+
+@keyframes k-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes k-sheet-up {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes k-push-in {
+  from {
+    transform: translate3d(28%, 0, 0);
+    opacity: 0.6;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes k-pop-back {
+  from {
+    transform: translate3d(-14%, 0, 0);
+    opacity: 0.5;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes k-view-fade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes k-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translate3d(0, -4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes k-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes k-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes k-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes k-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Transisi tampilan (kelas dipasang sekali oleh kopdar/motion.ts). */
+.k-view-push {
+  animation: k-push-in var(--k-d-3) var(--k-ease-ios) both;
+}
+
+.k-view-pop {
+  animation: k-pop-back var(--k-d-3) var(--k-ease-ios) both;
+}
+
+.k-view-fade {
+  animation: k-view-fade var(--k-d-2) var(--k-ease) both;
+}
+
+/* Lapisan yang sudah tampil tidak dianimasikan ulang saat render berikutnya. */
+[data-k-seen] {
+  animation: none !important;
+}
+
+/* Proses berjalan: teks status berdenyut pelan, bukan berputar. */
+.loading-status-badge,
+.group-round-chip.active .group-round-badge {
+  animation: k-pulse 1.6s ease-in-out infinite;
+}
+
+/* Tombol plus berputar sedikit saat ditekan: umpan balik tanpa animasi ikon. */
+.gf-plus {
+  transition: transform var(--k-d-2) var(--k-ease);
+}
+
+button:active .gf-plus,
+button[aria-expanded="true"] .gf-plus {
+  transform: rotate(90deg);
+}
+
+/* Ikon Gentleface: jangan menyusut di dalam baris flex. */
+svg.gf {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* Hormati pengaturan "kurangi gerak" (sistem & aplikasi). */
+@media (prefers-reduced-motion: reduce) {
+  .k-view-push,
+  .k-view-pop,
+  .k-view-fade,
+  .loading-status-badge,
+  .group-round-chip.active .group-round-badge,
+  .mobile-quick-menu,
+  .wx-plus-menu,
+  .wx-top-toast,
+  .download-toast,
+  .inline-modal,
+  .inline-modal .modal-card {
+    animation: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] .k-view-push,
+:root[data-reduce-motion="true"] .k-view-pop,
+:root[data-reduce-motion="true"] .k-view-fade,
+:root[data-reduce-motion="true"] .loading-status-badge,
+:root[data-reduce-motion="true"] .mobile-quick-menu,
+:root[data-reduce-motion="true"] .wx-plus-menu,
+:root[data-reduce-motion="true"] .wx-top-toast,
+:root[data-reduce-motion="true"] .download-toast,
+:root[data-reduce-motion="true"] .inline-modal,
+:root[data-reduce-motion="true"] .inline-modal .modal-card {
+  animation: none !important;
+}

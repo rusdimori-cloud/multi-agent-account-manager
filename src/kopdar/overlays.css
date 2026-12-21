@@ -1,0 +1,220 @@
+/* ==========================================================================
+   Kopdar · Lapisan melayang: lembar (sheet), modal, menu, toast
+   Satu-satunya tempat bayangan besar dipakai: menandai elevasi.
+   ========================================================================== */
+
+/* ---------- Modal & lembar ---------- */
+.inline-modal,
+:root[data-theme="dark"] .inline-modal {
+  background: var(--k-scrim);
+}
+
+.modal-card {
+  background: var(--k-surface);
+  border: 0.5px solid var(--k-line);
+  border-radius: var(--k-r-lg);
+  box-shadow: var(--k-shadow-float);
+}
+
+/* Chat langsung di ponsel = halaman penuh, bukan kartu. */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-modal,
+.wx-mobile .inline-modal.direct-fullscreen-overlay .modal-card {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--k-bg);
+}
+
+.modal-footer {
+  gap: var(--k-s-2);
+  margin-top: var(--k-s-1);
+}
+
+/* Mobile: lembar dari bawah dengan pegangan, sudut 20px. */
+.wx-mobile .inline-modal:not(.direct-fullscreen-overlay) {
+  background: var(--k-scrim);
+}
+
+.wx-mobile .inline-modal:not(.direct-fullscreen-overlay) > .modal-card,
+:root[data-platform="android"] .wx-mobile .inline-modal:not(.direct-fullscreen-overlay) > .modal-card,
+:root[data-platform="android"][data-theme="dark"] .wx-mobile .inline-modal:not(.direct-fullscreen-overlay) .modal-card {
+  max-height: 88vh;
+  padding: 26px var(--k-s-5) calc(env(safe-area-inset-bottom, 0px) + var(--k-s-5));
+  border: none;
+  border-radius: 20px 20px 0 0;
+  background: var(--k-surface);
+  box-shadow: var(--k-shadow-sheet);
+}
+
+.wx-mobile .inline-modal:not(.direct-fullscreen-overlay) .modal-card::before {
+  top: 8px;
+  width: 36px;
+  height: 5px;
+  background: var(--k-line-2);
+  opacity: 1;
+}
+
+.wx-mobile .inline-modal.animate-in:not(.direct-fullscreen-overlay) {
+  animation: k-fade var(--k-d-2) var(--k-ease) both;
+}
+
+.wx-mobile .inline-modal.animate-in:not(.direct-fullscreen-overlay) .modal-card {
+  animation: k-sheet-up var(--k-d-3) var(--k-ease-ios) both;
+}
+
+/* Layar penuh (chat langsung) masuk dari kanan seperti navigasi iOS. */
+.wx-mobile .inline-modal.direct-fullscreen-overlay.animate-in {
+  animation: k-push-in var(--k-d-3) var(--k-ease-ios) both;
+}
+
+/* Desktop: dialog tengah, padat, tanpa kaca. */
+.wx-desktop > .inline-modal,
+:root[data-theme="dark"] .wx-desktop > .inline-modal {
+  background: var(--k-scrim);
+}
+
+.wx-desktop > .inline-modal .modal-card,
+:root[data-theme="dark"] .wx-desktop > .inline-modal .modal-card {
+  background: var(--k-surface);
+  border: 0.5px solid var(--k-line-2);
+  border-radius: var(--k-r-lg);
+  box-shadow: var(--k-shadow-float);
+}
+
+.wx-desktop > .inline-modal.animate-in .modal-card:not(.lg-morph-card) {
+  animation: k-pop-in var(--k-d-2) var(--k-ease) both;
+}
+
+/* ---------- Menu cepat & menu tambah ---------- */
+.mobile-quick-menu,
+.wx-mobile .mobile-quick-menu,
+.wx-plus-menu,
+.wx-desktop .wx-plus-menu {
+  min-width: 228px;
+  padding: 6px;
+  border: 0.5px solid var(--k-line-2);
+  border-radius: 14px;
+  background: var(--k-surface);
+  box-shadow: var(--k-shadow-float);
+  transform-origin: top right;
+  animation: k-menu-in var(--k-d-2) var(--k-ease) both;
+}
+
+:root[data-theme="dark"] .mobile-quick-menu,
+:root[data-theme="dark"] .wx-plus-menu {
+  background: #2a2a2c;
+}
+
+.mobile-quick-item,
+.wx-mobile .mobile-quick-item,
+.wx-plus-item {
+  min-height: 44px;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: var(--k-r-sm);
+  color: var(--k-ink);
+  font-size: var(--k-fs-14);
+  font-weight: 500;
+  transition: background-color var(--k-d-1) var(--k-ease);
+}
+
+.wx-mobile .mobile-quick-item + .mobile-quick-item,
+.mobile-quick-item + .mobile-quick-item {
+  border-top: none;
+  border-radius: var(--k-r-sm);
+}
+
+.mobile-quick-item:hover,
+.mobile-quick-item:active,
+.wx-plus-item:hover,
+.wx-plus-item:active {
+  background: var(--k-fill);
+}
+
+.mobile-quick-item svg,
+.wx-plus-item svg {
+  width: 18px;
+  height: 18px;
+  color: var(--k-ink-2);
+}
+
+.mobile-quick-item img,
+.wx-plus-item img {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+/* ---------- Toast & pemberitahuan ---------- */
+.wx-top-toast,
+.download-toast {
+  border: 0.5px solid var(--k-line-2);
+  border-radius: 14px;
+  background: var(--k-surface);
+  color: var(--k-ink);
+  box-shadow: var(--k-shadow-float);
+  font-size: var(--k-fs-13);
+  animation: k-toast-in var(--k-d-3) var(--k-ease-ios) both;
+}
+
+:root[data-theme="dark"] .wx-top-toast,
+:root[data-theme="dark"] .download-toast {
+  background: #2a2a2c;
+}
+
+.wx-top-toast-dot {
+  background: var(--k-accent);
+}
+
+.wx-top-toast-close,
+.download-toast-close,
+.wx-drawer-close {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: transparent;
+  color: var(--k-ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--k-d-2) var(--k-ease);
+}
+
+.wx-top-toast-close:hover,
+.download-toast-close:hover,
+.wx-drawer-close:hover {
+  background: var(--k-fill);
+  color: var(--k-ink);
+}
+
+/* ---------- Status kecil ---------- */
+.status-pill,
+.count-badge,
+.rail-pending-tag,
+.shortcut-status-pill,
+:root[data-theme="dark"] .status-pill,
+:root[data-theme="dark"] .count-badge,
+:root[data-theme="dark"] .rail-pending-tag,
+:root[data-theme="dark"] .shortcut-status-pill {
+  padding: 2px 7px;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-11);
+  font-weight: 550;
+}
+
+.wx-unread-badge,
+.unread-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--k-r-full);
+  background: var(--k-danger);
+  color: #ffffff;
+  font-size: var(--k-fs-11);
+  font-weight: 650;
+  box-shadow: 0 0 0 2px var(--k-bg);
+}

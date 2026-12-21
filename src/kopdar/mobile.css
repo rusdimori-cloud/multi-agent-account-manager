@@ -1,0 +1,580 @@
+/* ==========================================================================
+   Kopdar · Mobile (Android & iOS)
+   Pola: daftar polos ala iOS/ChatGPT, header judul besar, tab bar kapsul.
+   ========================================================================== */
+
+.wx-mobile {
+  background: var(--k-bg);
+  color: var(--k-ink);
+  isolation: isolate;
+}
+
+/* ---------- Header layar ---------- */
+.wx-mobile .wx-mob-header,
+.mobile-im-header {
+  height: auto;
+  min-height: 52px;
+  padding: 10px var(--k-s-4) 8px;
+  background: var(--k-bg);
+  border-bottom: none;
+}
+
+.wx-mobile .wx-mob-header .mobile-im-title,
+.mobile-im-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--k-ink);
+}
+
+.mobile-im-header-actions {
+  gap: 6px;
+}
+
+.wx-mobile .mobile-plus-btn,
+.wx-mobile .mobile-sort-btn,
+.wx-mobile .qq-head-add-btn,
+.wx-mobile .qq-head-manage-btn {
+  height: 34px;
+  min-width: 34px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  box-shadow: none;
+  color: var(--k-ink);
+}
+
+.wx-mobile .mobile-plus-btn:active,
+.wx-mobile .mobile-sort-btn:active,
+.wx-mobile .qq-head-add-btn:active {
+  background: var(--k-fill-2);
+  transform: scale(0.92);
+}
+
+.wx-mobile .mobile-sort-btn {
+  padding: 0 12px 0 10px;
+  gap: 5px;
+  font-size: var(--k-fs-12);
+  font-weight: 600;
+  color: var(--k-ink-2);
+}
+
+.wx-mobile .mobile-sort-btn.active {
+  color: var(--k-accent-ink);
+  background: var(--k-accent-soft);
+  border: none;
+}
+
+.wx-mobile .mobile-plus-btn svg,
+.wx-mobile .qq-head-add-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Pencarian ---------- */
+.wx-mobile .wx-mob-search-bar,
+.wx-mobile .mobile-search-bar {
+  margin: 2px var(--k-s-4) 10px;
+  height: 38px;
+  padding: 0 12px;
+  gap: 8px;
+  border-radius: var(--k-r-md);
+  background: var(--k-fill);
+  border: 1px solid transparent;
+  box-shadow: none;
+  transition: background-color var(--k-d-2) var(--k-ease), border-color var(--k-d-2) var(--k-ease);
+}
+
+.wx-mobile .wx-mob-search-bar:focus-within,
+.wx-mobile .mobile-search-bar:focus-within {
+  background: var(--k-surface);
+  border-color: var(--k-line-2);
+}
+
+.mobile-search-icon {
+  color: var(--k-ink-3);
+}
+
+.mobile-search-input {
+  font-size: var(--k-fs-14);
+  color: var(--k-ink);
+  background: transparent;
+}
+
+.mobile-search-input::-webkit-search-cancel-button {
+  filter: grayscale(1) opacity(0.5);
+}
+
+/* ---------- Filter (segmen yang bisa digeser) ---------- */
+.wx-chat-filter-bar.is-mobile {
+  margin: 0 var(--k-s-4) 6px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--k-r-md);
+  background: var(--k-fill);
+  border: none;
+  box-shadow: none;
+  scrollbar-width: none;
+}
+
+.wx-chat-filter-bar.is-mobile::-webkit-scrollbar {
+  display: none;
+}
+
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-pill {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: var(--k-fs-13);
+  font-weight: 550;
+  color: var(--k-ink-2);
+  transform: none !important;
+  transition: color var(--k-d-2) var(--k-ease);
+}
+
+.wx-chat-filter-bar.is-mobile[data-lg-lens-axis] > .wx-chat-filter-pill.active,
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-pill.active {
+  color: var(--k-ink);
+  font-weight: 650;
+}
+
+.wx-chat-filter-bar.is-mobile .lg-lens {
+  border-radius: 9px;
+}
+
+.wx-chat-filter-bar.is-mobile .wx-chat-filter-config-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--k-ink-3);
+}
+
+.wx-filter-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--k-accent);
+  box-shadow: none;
+}
+
+.wx-filter-dot.alert {
+  background: var(--k-warn);
+}
+
+/* ---------- Daftar percakapan ---------- */
+.wx-mobile .mobile-im-scroll {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+}
+
+.wx-mobile .wx-mob-chat-list {
+  padding: 0;
+  gap: 0;
+  background: transparent;
+}
+
+.wx-mobile .wx-mob-chat-row {
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px var(--k-s-3) 10px var(--k-s-4);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color var(--k-d-2) var(--k-ease);
+}
+
+/* Garis pemisah iOS: mulai sejajar teks, bukan avatar. */
+.wx-mobile .wx-mob-chat-row + .wx-mob-chat-row::after {
+  display: block;
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 72px;
+  right: 0;
+  height: 0.5px;
+  background: var(--k-line-2);
+}
+
+.wx-mobile .wx-mob-chat-row:active {
+  background: var(--k-fill);
+}
+
+.wx-mobile .wx-mob-chat-row.pinned {
+  background: color-mix(in srgb, var(--k-fill) 70%, transparent);
+}
+
+.wx-mobile .wx-mob-chat-row.active {
+  background: var(--k-accent-soft);
+  border: none;
+}
+
+.wx-mobile .wx-mob-chat-row.mob-dragging {
+  background: var(--k-surface) !important;
+  box-shadow: var(--k-shadow-float);
+  border-radius: var(--k-r-md);
+  transform: scale(1.015);
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-name {
+  font-size: var(--k-fs-15);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--k-ink);
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-time {
+  font-size: var(--k-fs-12);
+  color: var(--k-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-chat-preview {
+  font-size: var(--k-fs-13);
+  color: var(--k-ink-2);
+}
+
+.wx-chat-body {
+  gap: 3px;
+}
+
+.wx-chat-top {
+  gap: 6px;
+}
+
+/* Label penyedia: teks kecil netral, bukan kapsul berwarna. */
+.wx-brand-tag,
+.wx-mobile .wx-mob-chat-row .wx-brand-tag {
+  padding: 2px 6px;
+  border-radius: var(--k-r-xs);
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-11);
+  font-weight: 550;
+  letter-spacing: 0;
+  max-width: 96px;
+}
+
+.wx-brand-tag.web,
+.wx-brand-tag.proto,
+.wx-brand-tag.group,
+.wx-brand-tag.ext,
+:root[data-theme="dark"] .wx-mobile .wx-brand-tag.web,
+:root[data-theme="dark"] .desktop-shell.wx-desktop .wx-brand-tag.web {
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+}
+
+/* Status "membalas" = satu-satunya label beraksen di baris. */
+.loading-status-badge,
+:root[data-theme="dark"] .loading-status-badge {
+  padding: 2px 7px;
+  border-radius: var(--k-r-full);
+  border: none;
+  background: var(--k-accent-soft);
+  color: var(--k-accent-ink);
+  font-size: var(--k-fs-11);
+  font-weight: 600;
+}
+
+.wx-chat-preview.warn,
+.wx-contact-sub.warn,
+.text-warn,
+.wx-mobile .wx-mob-chat-row .wx-chat-preview.warn {
+  color: var(--k-warn);
+}
+
+.wx-chat-preview.limited,
+.wx-contact-sub.limited,
+.wx-mobile .wx-mob-chat-row .wx-chat-preview.limited {
+  color: var(--k-danger);
+}
+
+.wx-mobile .wx-mob-chat-row .wx-pin-btn {
+  min-height: 24px;
+  padding: 2px 6px;
+  border-radius: var(--k-r-xs);
+  font-size: var(--k-fs-11);
+  font-weight: 550;
+  color: var(--k-ink-3);
+  background: transparent;
+  opacity: 1;
+}
+
+.wx-mobile .wx-mob-chat-row .wx-pin-btn.pinned,
+.wx-pin-btn.pinned {
+  color: var(--k-accent-ink);
+  background: var(--k-accent-soft);
+}
+
+.wx-mobile .mob-drag-handle {
+  width: 24px;
+  height: 40px;
+  color: var(--k-ink-3);
+  opacity: 0.55;
+}
+
+.wx-mobile .mob-drag-handle:active {
+  opacity: 1;
+  color: var(--k-ink);
+}
+
+/* ---------- Avatar ---------- */
+.wx-chat-avatar,
+.wx-contact-avatar,
+.wx-mobile .wx-mob-chat-row .wx-chat-avatar {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border-radius: var(--k-r-full);
+  background: var(--k-surface-2);
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-15);
+  font-weight: 650;
+  box-shadow: inset 0 0 0 0.5px var(--k-line-2);
+}
+
+.wx-group-avatar-wrap,
+.wx-mobile .wx-mob-chat-row .wx-group-avatar-wrap {
+  border-radius: var(--k-r-md);
+  background: var(--k-surface-2);
+  overflow: hidden;
+}
+
+.wx-group-grid {
+  gap: 1.5px;
+  border-radius: inherit;
+}
+
+/* Dua anggota: dua kolom penuh, tidak ada sel kosong. */
+.wx-group-grid.count-2 {
+  grid-template-rows: 1fr;
+}
+
+.wx-group-grid.count-1 {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+.wx-gg-cell,
+.wx-gg-cell.cue,
+.wx-gg-cell.hark,
+.wx-gg-cell.muse,
+.wx-gg-cell.ext {
+  background: color-mix(in srgb, var(--k-ink) 9%, var(--k-surface));
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-11);
+  font-weight: 650;
+}
+
+.wx-micro-badge,
+:root[data-theme="dark"] .wx-micro-badge {
+  width: 19px;
+  height: 19px;
+  right: -3px;
+  bottom: -3px;
+  padding: 2px;
+  border-radius: var(--k-r-full);
+  background: var(--k-surface);
+  border: none;
+  box-shadow: 0 0 0 2px var(--k-bg);
+}
+
+.wx-presence-dot {
+  top: 0;
+  right: 0;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--k-bg);
+}
+
+.wx-presence-dot.online {
+  background: var(--k-online);
+}
+
+.wx-presence-dot.low {
+  background: var(--k-warn);
+}
+
+.wx-presence-dot.limited,
+.wx-presence-dot.offline {
+  width: 15px;
+  height: 15px;
+  top: -3px;
+  right: -3px;
+  background: var(--k-danger);
+}
+
+.wx-presence-dot.unknown {
+  background: var(--k-ink-3);
+}
+
+/* ---------- Kuota ---------- */
+.wx-quota-strip {
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.wx-quota-bar {
+  width: 44px;
+  height: 3px;
+  background: var(--k-fill-2);
+}
+
+.wx-quota-bar > i {
+  background: var(--k-ink-2);
+  transition: width var(--k-d-3) var(--k-ease);
+}
+
+.wx-quota-bar.low > i {
+  background: var(--k-warn);
+}
+
+.wx-quota-bar.extra > i {
+  background: var(--k-accent);
+}
+
+.wx-quota-bar.limited > i {
+  background: var(--k-danger);
+}
+
+.wx-quota-text {
+  font-size: var(--k-fs-11);
+  color: var(--k-ink-2);
+}
+
+.wx-quota-reset {
+  font-size: var(--k-fs-11);
+  color: var(--k-ink-3);
+}
+
+.wx-quota-strip.low .wx-quota-text,
+:root[data-theme="dark"] .wx-quota-strip.low .wx-quota-text {
+  color: var(--k-warn);
+}
+
+.wx-quota-strip.extra .wx-quota-text,
+:root[data-theme="dark"] .wx-quota-strip.extra .wx-quota-text {
+  color: var(--k-accent-ink);
+}
+
+.wx-quota-strip.limited .wx-quota-text,
+.wx-quota-strip.limited .wx-quota-reset,
+:root[data-theme="dark"] .wx-quota-strip.limited .wx-quota-text,
+:root[data-theme="dark"] .wx-quota-strip.limited .wx-quota-reset {
+  color: var(--k-danger);
+}
+
+.wx-mob-del-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--k-r-full);
+  color: var(--k-danger);
+}
+
+.wx-mob-del-btn:active {
+  background: var(--k-danger-soft);
+}
+
+/* ---------- Tab bar kapsul (satu dari dua elemen kaca) ---------- */
+.wx-mobile .mobile-bottom-nav {
+  left: calc(env(safe-area-inset-left, 0px) + 20px);
+  right: calc(env(safe-area-inset-right, 0px) + 20px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  padding: 5px;
+  border-radius: var(--k-r-full);
+  background: var(--k-bar);
+  border: 0.5px solid var(--k-line-2);
+  box-shadow: var(--k-shadow-float);
+  backdrop-filter: blur(var(--lg-mob-blur, 20px)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--lg-mob-blur, 20px)) saturate(180%);
+}
+
+:root[data-perf-mode="true"] .wx-mobile .mobile-bottom-nav {
+  background: var(--k-surface);
+}
+
+.wx-mobile .mobile-bottom-nav .lg-lens {
+  border-radius: var(--k-r-full);
+  background: var(--k-fill-2);
+  border: none;
+  box-shadow: none;
+}
+
+.wx-mobile .mobile-nav-item {
+  min-height: 48px;
+  gap: 3px;
+  padding: 5px 4px;
+  border-radius: var(--k-r-full);
+  color: var(--k-ink-2);
+  transition: color var(--k-d-2) var(--k-ease), transform var(--k-d-1) var(--k-ease);
+}
+
+.wx-mobile .mobile-nav-item:active {
+  transform: scale(0.94);
+}
+
+.wx-mobile .mobile-nav-item.active {
+  color: var(--k-ink);
+}
+
+.mobile-nav-icon {
+  height: 22px;
+}
+
+.mobile-nav-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.wx-mobile .mobile-nav-label,
+.mobile-nav-label {
+  font-size: var(--k-fs-11);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.mobile-nav-icon .update-dot,
+.mobile-nav-icon .warn-dot {
+  box-shadow: 0 0 0 2px var(--k-bg);
+}
+
+/* ---------- Kontak ---------- */
+.wx-mobile .qq-group-list {
+  padding: 0 var(--k-s-4) var(--k-s-5);
+  gap: var(--k-s-3);
+}
+
+.wx-mobile .qq-section,
+.wx-mobile .me-section {
+  border-radius: var(--k-r-lg);
+  border: none;
+  background: var(--k-bg-2);
+  box-shadow: none;
+}
+
+:root[data-theme="dark"] .wx-mobile .qq-section,
+:root[data-theme="dark"] .wx-mobile .me-section {
+  background: var(--k-surface);
+}
+
+/* ---------- Saya ---------- */
+.wx-mobile .me-cell-icon {
+  color: var(--k-ink-2);
+}
+
+.wx-mobile .me-cell + .me-cell::after {
+  background: var(--k-line);
+}
+
+.wx-mobile .me-profile-logo {
+  border-radius: var(--k-r-md);
+}
+
+/* ---------- Layar penuh (chat langsung) ---------- */
+.wx-mobile .direct-fullscreen-overlay,
+.wx-mobile .direct-fullscreen-overlay .cue-direct-modal,
+:root[data-theme="dark"] .wx-mobile .direct-fullscreen-overlay,
+:root[data-theme="dark"] .wx-mobile .direct-fullscreen-overlay .cue-direct-modal {
+  background: var(--k-bg);
+}

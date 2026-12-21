@@ -1,0 +1,849 @@
+/* ==========================================================================
+   Kopdar · Percakapan (grup & langsung, mobile + desktop)
+   Pola ChatGPT: pesan pengguna dalam gelembung abu, jawaban agen sebagai
+   teks polos dengan nama agen di atasnya. Fokus ke isi, bukan bingkai.
+   ========================================================================== */
+
+/* ---------- Header panggung chat ---------- */
+.group-chat-header {
+  padding: 12px var(--k-s-5);
+  background: var(--k-bg);
+  border-bottom: 0.5px solid var(--k-line-2);
+}
+
+.group-chat-title {
+  font-size: var(--k-fs-15);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--k-ink);
+}
+
+.wx-group-count-txt {
+  font-size: var(--k-fs-13);
+  font-weight: 500;
+  color: var(--k-ink-3);
+}
+
+.wx-mobile .wx-mob-chat-header,
+.wx-mobile .wx-mob-group-header {
+  padding: 6px 8px 6px 4px;
+  background: var(--k-bg);
+  border-bottom: 0.5px solid var(--k-line-2);
+  box-shadow: none;
+}
+
+.wx-mobile .wx-mob-group-title {
+  font-size: var(--k-fs-15);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--k-ink);
+}
+
+.mobile-chat-back-btn,
+.wx-mobile .mobile-chat-back-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: transparent;
+  color: var(--k-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wx-mobile .wx-hdr-btn.icon-only,
+.wx-hdr-btn.icon-only {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: transparent;
+  color: var(--k-ink-2);
+}
+
+.wx-hdr-btn.icon-only.active {
+  background: var(--k-fill-2);
+  color: var(--k-ink);
+}
+
+/* ---------- Area pesan ---------- */
+.group-messages,
+.wx-mobile .group-messages {
+  padding: var(--k-s-5) var(--k-s-5) var(--k-s-6);
+  gap: var(--k-s-5);
+  background: var(--k-bg);
+}
+
+.wx-mobile .group-messages {
+  padding: var(--k-s-4) var(--k-s-4) var(--k-s-5);
+  gap: 18px;
+}
+
+.chat-time-divider span {
+  padding: 0;
+  background: transparent;
+  color: var(--k-ink-3);
+  font-size: var(--k-fs-11);
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+
+.group-msg {
+  gap: 10px;
+  max-width: min(760px, 100%);
+}
+
+.group-msg.user {
+  max-width: 85%;
+}
+
+/* Avatar "saya" tidak membawa informasi: disembunyikan, sejajar kanan saja. */
+.group-msg.user .chat-user-avatar {
+  display: none;
+}
+
+.group-msg-avatar-btn {
+  margin-top: 0;
+  border-radius: var(--k-r-full);
+  transition: transform var(--k-d-1) var(--k-ease);
+}
+
+.group-msg-avatar-btn:active {
+  transform: scale(0.92);
+}
+
+.avatar,
+.avatar.muse,
+.avatar.hark,
+.avatar.cue,
+.avatar.xiaodou,
+.avatar.custom {
+  border-radius: var(--k-r-full);
+  background: var(--k-surface-2);
+  color: var(--k-ink-2);
+  font-weight: 650;
+  box-shadow: inset 0 0 0 0.5px var(--k-line-2);
+}
+
+.group-msg-col {
+  gap: 6px;
+}
+
+.group-msg-head {
+  gap: 6px;
+  min-height: 22px;
+}
+
+.group-msg-name {
+  font-size: var(--k-fs-13);
+  font-weight: 650;
+  color: var(--k-ink);
+  letter-spacing: -0.005em;
+}
+
+.group-provider-tag {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--k-ink-3);
+  font-size: var(--k-fs-12);
+  font-weight: 500;
+}
+
+/* Gelembung */
+.group-bubble {
+  font-size: var(--k-fs-15);
+  line-height: 1.6;
+  border-radius: var(--k-r-xl);
+  color: var(--k-ink);
+}
+
+.wx-mobile .group-bubble {
+  font-size: var(--k-fs-14);
+}
+
+.group-bubble.user,
+.wx-mobile .group-msg.user .group-bubble,
+.wx-desktop .group-bubble.user {
+  padding: 9px 15px;
+  background: var(--k-surface-2);
+  color: var(--k-ink);
+  border: none;
+  border-radius: var(--k-r-xl);
+  border-bottom-right-radius: 6px;
+  box-shadow: none;
+}
+
+.group-bubble.assistant,
+.wx-mobile .group-msg.assistant .group-bubble,
+.wx-desktop .group-bubble.assistant {
+  padding: 0;
+  background: transparent;
+  color: var(--k-ink);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Jawaban bermasalah tetap ditandai, tapi dengan garis kiri yang tenang. */
+.group-bubble.assistant.needs-auth,
+.group-bubble.assistant.has-error {
+  padding: 8px 12px;
+  border-radius: var(--k-r-md);
+  border: none;
+  border-left: 2px solid var(--k-warn);
+  background: var(--k-warn-soft);
+}
+
+.group-bubble.assistant.has-error {
+  border-left-color: var(--k-danger);
+  background: var(--k-danger-soft);
+}
+
+.group-bubble.user .md-link,
+.group-bubble.user .group-media-thumb-wrap .mini-link-btn {
+  color: var(--k-accent-ink);
+}
+
+.group-bubble.user .md-inline-code {
+  background: var(--k-fill-2);
+}
+
+.group-msg.user .group-mention-tag,
+.group-mention-tag {
+  background: var(--k-accent-soft);
+  color: var(--k-accent-ink);
+}
+
+.group-msg.is-search-hit .group-bubble {
+  box-shadow: 0 0 0 2px var(--k-accent-line);
+  border-radius: var(--k-r-md);
+}
+
+/* Markdown */
+.md-rendered .md-p + .md-p,
+.md-rendered .md-list + .md-p,
+.md-rendered .md-p + .md-list {
+  margin-top: 0.6em;
+}
+
+.md-rendered .md-list {
+  padding-left: 1.25em;
+}
+
+.md-rendered .md-list li + li {
+  margin-top: 0.25em;
+}
+
+.md-inline-code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--k-fill-2);
+  font-family: var(--k-font-mono);
+  font-size: 0.88em;
+}
+
+.md-link {
+  color: var(--k-accent-ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.md-code-block {
+  margin: 10px 0;
+  border: 0.5px solid var(--k-line-2);
+  border-radius: var(--k-r-md);
+  background: #161616;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.md-code-head {
+  padding: 6px 8px 6px 12px;
+  background: #1f1f1f;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.06);
+  color: #a3a3a3;
+  font-size: var(--k-fs-11);
+  font-family: var(--k-font-mono);
+}
+
+.md-copy-code-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--k-r-xs);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5e5e5;
+  font-size: var(--k-fs-11);
+  font-weight: 550;
+  transition: background-color var(--k-d-2) var(--k-ease);
+}
+
+.md-copy-code-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.md-pre {
+  padding: 12px 14px;
+  color: #ececec;
+  font-family: var(--k-font-mono);
+  font-size: var(--k-fs-13);
+  line-height: 1.6;
+}
+
+/* Aksi pesan (salin, kutip, simpan) */
+.group-save-ctx-wrap {
+  gap: 2px;
+  transition: opacity var(--k-d-2) var(--k-ease), transform var(--k-d-2) var(--k-ease);
+}
+
+.group-pin-icon-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: var(--k-r-sm);
+  background: transparent;
+  color: var(--k-ink-3);
+  transition:
+    background-color var(--k-d-2) var(--k-ease),
+    color var(--k-d-2) var(--k-ease),
+    transform var(--k-d-1) var(--k-ease);
+}
+
+.group-pin-icon-btn:hover {
+  background: var(--k-fill);
+  border: none;
+  color: var(--k-ink);
+}
+
+.group-pin-icon-btn:active {
+  transform: scale(0.9);
+}
+
+/* Tooltip: gelap, kecil, muncul cepat. */
+.group-pin-icon-btn[data-tooltip]::after {
+  border-radius: var(--k-r-sm);
+  background: var(--k-solid);
+  color: var(--k-on-solid);
+  font-size: var(--k-fs-11);
+  font-weight: 550;
+  box-shadow: var(--k-shadow-float);
+  transition: opacity var(--k-d-2) var(--k-ease), transform var(--k-d-2) var(--k-ease);
+}
+
+/* ---------- Komposer ---------- */
+.group-composer,
+.wx-mobile .group-composer {
+  padding: 10px var(--k-s-5) 14px;
+  gap: 8px;
+  background: var(--k-bg);
+  border: none;
+  border-top: 0.5px solid var(--k-line-2);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.wx-mobile .group-composer {
+  margin: 0;
+  padding: 8px 12px max(env(safe-area-inset-bottom, 0px), 10px);
+}
+
+.wx-mobile .direct-fullscreen-overlay .group-composer {
+  margin: 0;
+  padding: 8px calc(env(safe-area-inset-right, 0px) + 12px) max(env(safe-area-inset-bottom, 0px), 10px)
+    calc(env(safe-area-inset-left, 0px) + 12px);
+}
+
+:root.ios-kb-open .wx-mobile .group-composer,
+:root.ios-kb-open .wx-mobile .direct-fullscreen-overlay .group-composer {
+  border-radius: 0;
+  padding-bottom: 8px;
+}
+
+/* Baris kontrol bisa digeser horizontal di layar sempit, tidak membungkus berantakan. */
+.wx-mobile .group-workflow-bar,
+.wx-mobile .group-target-chips,
+.wx-mobile .group-target-chips.grouped {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -12px;
+  padding: 0 12px;
+}
+
+.wx-mobile .group-workflow-bar::-webkit-scrollbar,
+.wx-mobile .group-target-chips::-webkit-scrollbar,
+.wx-mobile .group-round-status-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.wx-mobile .target-category-items {
+  flex-wrap: nowrap;
+}
+
+.group-workflow-bar {
+  gap: 6px;
+}
+
+.workflow-mode-group {
+  gap: 4px;
+}
+
+.workflow-label,
+.group-round-label {
+  color: var(--k-ink-3);
+  font-size: var(--k-fs-11);
+  font-weight: 600;
+}
+
+/* Chip: tinggi 30px, latar isian, terpilih = tinta solid. */
+.workflow-mode-btn,
+.workflow-hop-btn,
+.group-target-chip,
+.wx-toolbar-chip {
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-12);
+  font-weight: 550;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition:
+    background-color var(--k-d-2) var(--k-ease),
+    color var(--k-d-2) var(--k-ease),
+    transform var(--k-d-1) var(--k-ease);
+}
+
+.workflow-mode-btn:hover,
+.workflow-hop-btn:hover,
+.group-target-chip:hover,
+.wx-toolbar-chip:hover {
+  background: var(--k-fill-2);
+  border: none;
+  color: var(--k-ink);
+}
+
+.workflow-mode-btn:active,
+.group-target-chip:active,
+.wx-toolbar-chip:active {
+  transform: scale(0.96);
+}
+
+.workflow-mode-btn.active,
+.workflow-hop-btn.active,
+.group-target-chip.active,
+.wx-toolbar-chip.active,
+.wx-desktop .group-target-chip.active {
+  background: var(--k-solid);
+  color: var(--k-on-solid);
+  border: none;
+  font-weight: 600;
+}
+
+.wx-toolbar-chip.danger {
+  background: var(--k-danger-soft);
+  color: var(--k-danger);
+  border: none;
+}
+
+.wx-toolbar-chip.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--k-danger) 18%, transparent);
+  border: none;
+}
+
+.workflow-mode-group.compact .workflow-mode-btn,
+.workflow-hops-group.compact .workflow-hop-btn {
+  height: 26px;
+  border-radius: var(--k-r-full);
+}
+
+.target-category-badge {
+  width: 30px;
+  height: 30px;
+  padding: 4px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  box-shadow: none;
+}
+
+.target-category-badge:hover {
+  background: var(--k-fill-2);
+  border: none;
+}
+
+.target-category-badge.active {
+  background: var(--k-accent-soft);
+  box-shadow: 0 0 0 1.5px var(--k-accent);
+  border: none;
+}
+
+.target-auto-chip {
+  border: 1px dashed var(--k-line-2);
+}
+
+.group-target-chip.target-auto-chip.active {
+  border-color: transparent;
+}
+
+/* Status putaran: daftar agen dengan titik status. */
+.group-round-status-bar {
+  gap: 6px;
+  min-height: 28px;
+}
+
+.group-round-chip {
+  height: 26px;
+  padding: 0 10px;
+  gap: 6px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  font-size: var(--k-fs-12);
+  white-space: nowrap;
+}
+
+.group-round-name {
+  color: var(--k-ink);
+  font-weight: 550;
+}
+
+.group-round-chip.active {
+  background: var(--k-accent-soft);
+  border: none;
+}
+
+.group-round-chip.done .group-round-badge {
+  color: var(--k-ok);
+}
+
+.group-round-chip.active .group-round-badge {
+  color: var(--k-accent-ink);
+}
+
+.group-round-chip.warn .group-round-badge {
+  color: var(--k-warn);
+}
+
+.group-round-chip.err .group-round-badge {
+  color: var(--k-danger);
+}
+
+.group-round-chip.warn,
+.group-round-chip.err {
+  border: none;
+}
+
+.group-composer-hint {
+  color: var(--k-ink-3);
+  font-size: var(--k-fs-11);
+}
+
+/* Baris input */
+.group-input-row {
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.direct-attach-btn,
+.mobile-shell .direct-attach-btn,
+.btn.direct-attach-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: transparent;
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-17);
+}
+
+.btn.direct-attach-btn:hover:not(:disabled) {
+  background: var(--k-fill);
+  color: var(--k-ink);
+}
+
+.composer-input-box,
+.mobile-shell .composer-input-box,
+.wx-mobile .composer-input-box {
+  min-height: 40px;
+  border: 1px solid var(--k-line-2);
+  border-radius: 20px;
+  background: var(--k-surface);
+  box-shadow: none;
+  transition: border-color var(--k-d-2) var(--k-ease), box-shadow var(--k-d-2) var(--k-ease);
+}
+
+.composer-input-box:focus-within {
+  border-color: color-mix(in srgb, var(--k-ink) 35%, transparent);
+  background: var(--k-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.composer-input-box .group-chat-input,
+.mobile-shell .composer-input-box .group-chat-input,
+.wx-mobile .composer-input-box .group-chat-input {
+  min-height: 38px;
+  padding: 9px 14px;
+  font-size: var(--k-fs-15);
+  line-height: 20px;
+  color: var(--k-ink);
+  background: transparent;
+  border: none;
+}
+
+.wx-mobile .composer-input-box .group-chat-input {
+  font-size: 16px; /* 16px mencegah zoom otomatis di iOS */
+}
+
+.group-chat-input::placeholder {
+  color: var(--k-ink-3);
+}
+
+.group-send-btn,
+.btn.primary.group-send-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: var(--k-r-full);
+}
+
+/* Lampiran & kutipan di komposer */
+.composer-attach-del,
+.group-quote-clear,
+.wx-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--k-r-full);
+  color: var(--k-ink-2);
+}
+
+.wx-mobile .group-round-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+
+.wx-mobile .group-round-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.group-round-ops {
+  flex-shrink: 0;
+}
+
+.target-category-group {
+  gap: 4px;
+  padding: 0;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: transparent;
+}
+
+.wx-mobile .target-category-group {
+  flex-wrap: nowrap;
+}
+
+.md-copy-code-btn {
+  font-family: var(--k-font);
+}
+
+/* Mode alur kerja = kontrol segmen. */
+.workflow-mode-group.compact,
+.wx-desktop .workflow-mode-group {
+  padding: 2px;
+  gap: 2px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+}
+
+.workflow-mode-group.compact .workflow-mode-btn,
+.wx-desktop .workflow-mode-group .workflow-mode-btn {
+  height: 28px;
+  background: transparent;
+}
+
+.workflow-mode-group.compact .workflow-mode-btn.active,
+.wx-desktop .workflow-mode-group .workflow-mode-btn.active {
+  background: var(--k-surface);
+  color: var(--k-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 0 0 0.5px var(--k-line);
+}
+
+:root[data-theme="dark"] .workflow-mode-group.compact .workflow-mode-btn.active,
+:root[data-theme="dark"] .wx-desktop .workflow-mode-group .workflow-mode-btn.active {
+  background: #3a3a3c;
+}
+
+/* Placeholder panjang tidak membungkus jadi dua baris terpotong. */
+.group-chat-input::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Header chat langsung ---------- */
+.wx-hdr-btn:not(.icon-only) {
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  color: var(--k-ink);
+  font-size: var(--k-fs-12);
+  font-weight: 550;
+}
+
+.wx-hdr-btn:not(.icon-only):hover:not(:disabled) {
+  background: var(--k-fill-2);
+}
+
+.wx-hdr-btn:disabled {
+  opacity: 0.45;
+}
+
+.cue-direct-header .btn,
+.cue-direct-actions .btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--k-r-full);
+  font-size: var(--k-fs-12);
+}
+
+.wx-mobile .wx-mob-hdr-ops,
+.wx-mobile .cue-direct-actions {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 6px;
+}
+
+.wx-mobile .cue-direct-actions::-webkit-scrollbar {
+  display: none;
+}
+
+.cue-direct-name {
+  font-size: var(--k-fs-15);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--k-ink);
+}
+
+.wx-stage-mode-pill,
+.wx-stage-mode-pill.proto,
+.wx-stage-mode-pill.webview,
+.wx-stage-quota-pill {
+  padding: 2px 8px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-11);
+  font-weight: 550;
+}
+
+.wx-stage-quota-pill.critical {
+  background: var(--k-danger-soft);
+  color: var(--k-danger);
+}
+
+.wx-hdr-presence.online {
+  background: var(--k-online);
+}
+
+/* Bar peran agen */
+.cue-agent-bar {
+  padding: 8px var(--k-s-4);
+  gap: 8px;
+  background: transparent;
+  border: none;
+  border-bottom: 0.5px solid var(--k-line-2);
+}
+
+.cue-agent-bar-label {
+  color: var(--k-ink-3);
+  font-size: var(--k-fs-11);
+  font-weight: 600;
+}
+
+.cue-agent-pill-btn {
+  height: 28px;
+  padding: 0 10px;
+  gap: 6px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-12);
+  transition: background-color var(--k-d-2) var(--k-ease), color var(--k-d-2) var(--k-ease);
+}
+
+.cue-agent-pill-btn.active,
+.cue-agent-pill-wrap.active .cue-agent-pill-btn {
+  background: var(--k-solid);
+  color: var(--k-on-solid);
+  border: none;
+}
+
+.cue-agent-tag {
+  padding: 1px 6px;
+  border-radius: var(--k-r-full);
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+  font-size: var(--k-fs-11);
+}
+
+/* Keadaan kosong chat: tenang, tanpa kotak garis putus. */
+.group-empty-chat {
+  max-width: 340px;
+  margin: auto;
+  padding: var(--k-s-6) var(--k-s-4);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+}
+
+.group-empty-title {
+  font-size: var(--k-fs-17);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--k-ink);
+}
+
+.group-empty-desc {
+  margin-top: 6px;
+  font-size: var(--k-fs-13);
+  line-height: var(--k-lh-body);
+  color: var(--k-ink-2);
+}
+
+.cue-agent-pill-wrap,
+.cue-agent-pill-wrap.active {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.cue-agent-bar-ops .mini-link-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  color: var(--k-ink);
+  font-size: var(--k-fs-12);
+  font-weight: 550;
+}

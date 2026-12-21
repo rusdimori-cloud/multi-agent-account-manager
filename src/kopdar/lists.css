@@ -1,0 +1,458 @@
+/* ==========================================================================
+   Kopdar · Daftar: Saya, Kontak, baris akun
+   Pola grup iOS: bagian berlatar abu muda, sel tanpa garis tebal,
+   ikon netral, nilai di kanan, chevron kecil.
+   ========================================================================== */
+
+/* ---------- Saya ---------- */
+.me-scroll-content {
+  padding: 4px var(--k-s-4) var(--k-s-6);
+  gap: var(--k-s-3);
+}
+
+.me-profile-card,
+.wx-mobile .me-profile-card {
+  gap: 14px;
+  padding: 14px var(--k-s-4);
+  border: none;
+  border-radius: var(--k-r-lg);
+  background: var(--k-bg-2);
+  box-shadow: none;
+  transition: background-color var(--k-d-2) var(--k-ease), transform var(--k-d-1) var(--k-ease);
+}
+
+:root[data-theme="dark"] .me-profile-card,
+:root[data-theme="dark"] .wx-mobile .me-profile-card {
+  background: var(--k-surface);
+}
+
+.me-profile-card.is-clickable:active {
+  transform: scale(0.985);
+  background: var(--k-fill-2);
+}
+
+.me-profile-card > svg {
+  border-radius: 12px;
+}
+
+.me-profile-name {
+  font-size: var(--k-fs-15);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--k-ink);
+}
+
+.me-profile-sub {
+  margin-top: 2px;
+  font-size: var(--k-fs-12);
+  color: var(--k-ink-2);
+}
+
+.me-login-cta {
+  padding: 7px 14px;
+  border-radius: var(--k-r-full);
+  background: var(--k-solid);
+  color: var(--k-on-solid);
+  font-size: var(--k-fs-12);
+  font-weight: 650;
+}
+
+.me-section-title {
+  padding: var(--k-s-3) var(--k-s-1) 2px;
+  font-size: var(--k-fs-12);
+  font-weight: 600;
+  color: var(--k-ink-3);
+  letter-spacing: 0;
+}
+
+.me-section {
+  border: none;
+  border-radius: var(--k-r-lg);
+  background: var(--k-bg-2);
+}
+
+.me-cell,
+.wx-mobile .me-cell {
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px var(--k-s-4);
+  border-bottom: none;
+  color: var(--k-ink);
+  transition: background-color var(--k-d-1) var(--k-ease);
+}
+
+.me-cell:hover {
+  background: var(--k-fill);
+}
+
+.me-cell:active {
+  background: var(--k-fill-2);
+}
+
+.wx-mobile .me-cell + .me-cell::after,
+.me-cell + .me-cell::after {
+  left: 52px;
+  height: 0.5px;
+  background: var(--k-line-2);
+}
+
+.me-cell-icon,
+.wx-mobile .me-cell-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--k-ink-2);
+}
+
+.me-cell-label {
+  font-size: var(--k-fs-14);
+  font-weight: 550;
+  color: var(--k-ink);
+}
+
+.me-cell-sub {
+  font-size: var(--k-fs-12);
+  color: var(--k-ink-2);
+  line-height: 1.4;
+}
+
+.me-cell-val {
+  font-size: var(--k-fs-13);
+  color: var(--k-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.me-cell-arrow {
+  font-size: 0;
+  width: 8px;
+  height: 14px;
+  background: currentColor;
+  color: var(--k-ink-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'%3E%3Cpath d='M1.5 1.5 6.5 7l-5 5.5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 14'%3E%3Cpath d='M1.5 1.5 6.5 7l-5 5.5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform var(--k-d-2) var(--k-ease);
+}
+
+.me-cell:hover .me-cell-arrow {
+  transform: translateX(2px);
+}
+
+.me-update-badge {
+  padding: 2px 8px;
+  border-radius: var(--k-r-full);
+  background: var(--k-danger);
+  color: #ffffff;
+  font-size: var(--k-fs-11);
+  font-weight: 650;
+}
+
+/* ---------- Kontak: bagian per penyedia ---------- */
+.qq-section-head,
+.wx-mobile .qq-section-head {
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 10px 8px var(--k-s-4);
+  transition: background-color var(--k-d-1) var(--k-ease);
+}
+
+.qq-section-head:active {
+  background: var(--k-fill);
+}
+
+.qq-chevron {
+  width: 16px;
+  color: var(--k-ink-3);
+  font-size: 11px;
+  transition: transform var(--k-d-2) var(--k-ease);
+}
+
+.qq-section-icon {
+  color: var(--k-ink-2);
+}
+
+.qq-section-title {
+  font-size: var(--k-fs-14);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--k-ink);
+}
+
+.qq-section-count {
+  font-size: var(--k-fs-12);
+  font-weight: 550;
+  color: var(--k-ink-3);
+}
+
+.qq-section-logo img,
+.qq-logo-img {
+  border-radius: 6px;
+}
+
+.qq-head-add-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--k-r-full);
+}
+
+/* Tombol naik/turun: kecil tapi tetap mudah disentuh. */
+.reorder-btn {
+  width: 22px;
+  height: 14px;
+  border-radius: 4px;
+  color: var(--k-ink-3);
+  transition: background-color var(--k-d-1) var(--k-ease), color var(--k-d-1) var(--k-ease);
+}
+
+.reorder-btn:hover:not(:disabled) {
+  background: var(--k-fill-2);
+  color: var(--k-ink);
+}
+
+.reorder-btn:disabled {
+  opacity: 0.3;
+}
+
+/* ---------- Baris akun ---------- */
+.account-row,
+:root[data-theme="dark"] .account-row {
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-r-md);
+  background: var(--k-surface);
+  box-shadow: none;
+  transition: background-color var(--k-d-2) var(--k-ease), border-color var(--k-d-2) var(--k-ease);
+}
+
+.account-row:hover {
+  background: var(--k-surface);
+  border-color: var(--k-line-2);
+  box-shadow: none;
+}
+
+.account-row.active,
+.account-row.logged-out.active,
+:root[data-theme="dark"] .account-row.active,
+:root[data-theme="dark"] .account-row.logged-out.active {
+  background: var(--k-accent-soft);
+  border-color: var(--k-accent-line);
+  box-shadow: none;
+}
+
+/* Peringatan kuota: hanya warna tepi, isi tetap netral agar daftar tenang. */
+.account-row.alert-low,
+.account-row.alert-low:hover,
+.account-row.alert-low.active {
+  background: var(--k-surface);
+  border-color: color-mix(in srgb, var(--k-warn) 45%, transparent);
+  box-shadow: none;
+}
+
+.account-row.alert-critical,
+.account-row.alert-critical:hover,
+.account-row.alert-critical.active {
+  background: var(--k-surface);
+  border-color: color-mix(in srgb, var(--k-danger) 45%, transparent);
+  box-shadow: none;
+}
+
+.account-row.alert-extra,
+.account-row.alert-extra:hover,
+.account-row.alert-extra.active {
+  background: var(--k-surface);
+  border-color: var(--k-accent-line);
+  box-shadow: none;
+}
+
+.account-row.logged-out,
+.account-row.logged-out:hover {
+  border-style: dashed;
+  border-color: var(--k-line-2);
+  background: transparent;
+}
+
+.account-row.switching {
+  background: var(--k-fill);
+  border-color: var(--k-line-2);
+}
+
+.account-row.mob-dragging {
+  background: var(--k-surface) !important;
+  box-shadow: var(--k-shadow-float);
+}
+
+.account-row.drag-over-top,
+.wx-chat-row.drag-over-top {
+  box-shadow: inset 0 2px 0 0 var(--k-accent);
+}
+
+.account-row.drag-over-bottom,
+.wx-chat-row.drag-over-bottom {
+  box-shadow: inset 0 -2px 0 0 var(--k-accent);
+}
+
+/* Mobile: baris di dalam bagian abu = sel datar dengan pemisah. */
+.wx-mobile .qq-group-item,
+.wx-mobile .qq-ext-item,
+.wx-mobile .account-row,
+:root[data-theme="dark"] .wx-mobile .account-row {
+  padding: 12px var(--k-s-4);
+  border: none;
+  border-top: 0.5px solid var(--k-line-2);
+  border-radius: 0;
+  background: transparent;
+}
+
+.wx-mobile .account-row.active {
+  background: var(--k-accent-soft);
+  border-color: var(--k-line-2);
+}
+
+.wx-mobile .account-row.alert-low,
+.wx-mobile .account-row.alert-critical,
+.wx-mobile .account-row.alert-extra,
+.wx-mobile .account-row.logged-out {
+  border: none;
+  border-top: 0.5px solid var(--k-line-2);
+  background: transparent;
+}
+
+.auth-status-badge {
+  padding: 2px 7px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-warn-soft);
+  color: var(--k-warn);
+  font-size: var(--k-fs-11);
+  font-weight: 600;
+}
+
+.dash-cookie-pill {
+  border-radius: var(--k-r-full);
+}
+
+.account-alias {
+  font-size: var(--k-fs-14);
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.account-sub {
+  font-size: var(--k-fs-12);
+  color: var(--k-ink-2);
+}
+
+.account-sub.loading-text {
+  color: var(--k-accent-ink);
+}
+
+.account-sub.quota-low,
+.account-sub.auth-logged-out {
+  color: var(--k-warn);
+}
+
+.account-sub.quota-empty,
+.account-sub.auth-page-error {
+  color: var(--k-danger);
+}
+
+.quota-label-text,
+.quota-plan-label {
+  font-size: var(--k-fs-12);
+  font-weight: 550;
+  color: var(--k-ink-2);
+}
+
+.quota-bar-track,
+.account-row.active .quota-bar-track {
+  height: 4px;
+  background: var(--k-fill-2);
+}
+
+.quota-bar-track.extra,
+.quota-bar-track.low,
+.quota-bar-track.critical {
+  background: var(--k-fill-2);
+}
+
+.quota-bar-fill {
+  background: var(--k-ink-2);
+  transition: width var(--k-d-3) var(--k-ease);
+}
+
+.quota-bar-fill.extra {
+  background: var(--k-accent);
+}
+
+.quota-bar-fill.low {
+  background: var(--k-warn);
+}
+
+.quota-bar-fill.critical {
+  background: var(--k-danger);
+}
+
+.quota-val {
+  font-size: var(--k-fs-12);
+  font-weight: 600;
+  color: var(--k-ink);
+}
+
+.quota-val.extra {
+  color: var(--k-accent-ink);
+}
+
+.quota-val.low {
+  color: var(--k-warn);
+}
+
+.quota-val.critical {
+  color: var(--k-danger);
+}
+
+.quota-sub-text,
+.quota-compact-meta,
+.cookie-expiry-line {
+  font-size: var(--k-fs-11);
+  color: var(--k-ink-3);
+}
+
+.row-ops {
+  gap: 0;
+}
+
+.action-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--k-r-sm);
+}
+
+.action-icon-btn.danger:hover {
+  background: var(--k-danger-soft);
+  color: var(--k-danger);
+}
+
+.action-icon-btn.active {
+  color: var(--k-accent-ink);
+  background: var(--k-accent-soft);
+}
+
+.group-count-pill {
+  padding: 2px 7px;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-11);
+  font-weight: 550;
+}
+
+.group-avatar-stack .avatar.group-mini-avatar {
+  box-shadow: 0 0 0 2px var(--k-bg-2);
+}
+
+.quota-warning-badge {
+  border-radius: var(--k-r-full);
+  font-size: var(--k-fs-11);
+}

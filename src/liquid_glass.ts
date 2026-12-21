@@ -10,6 +10,10 @@ export interface LiquidLensOptions {
   goo?: boolean;
   stiffness?: number;
   damping?: number;
+  /** Regangan/pipih saat bergerak. Default true (perilaku lama). */
+  elastic?: boolean;
+  /** Perbesar ikon di bawah lensa. Default true (perilaku lama). */
+  magnify?: boolean;
   itemSelector: string;
   activeSelector: string;
   iconSelector?: string;
@@ -159,7 +163,7 @@ export function attachLiquidLens(
   };
 
   const updateIconMagnify = (): void => {
-    if (isLiquidReducedMotion()) return;
+    if (opts.magnify === false || isLiquidReducedMotion()) return;
     const lensCenter = opts.axis === "x" ? cur.x + cur.w / 2 : cur.y + cur.h / 2;
     for (let i = 0; i < icons.length; i++) {
       const r = rects[i];
@@ -201,11 +205,12 @@ export function attachLiquidLens(
     step("h");
 
     const speed = opts.axis === "x" ? Math.abs(vel.x) : Math.abs(vel.y);
-    const stretch = Math.min(0.24, speed / 2200);
+    const elastic = opts.elastic !== false;
+    const stretch = elastic ? Math.min(0.24, speed / 2200) : 0;
     const dist =
       opts.axis === "x" ? Math.abs(cur.x - target.x) : Math.abs(cur.y - target.y);
 
-    if (dist < 4 && speed > 40) {
+    if (elastic && dist < 4 && speed > 40) {
       squash = Math.min(0.08, speed / 3200);
     }
     squash *= Math.pow(0.04, dt);
