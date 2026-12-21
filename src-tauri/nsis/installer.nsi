@@ -697,8 +697,8 @@ Section Install
 
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 
-  ${If} ${FileExists} "$INSTDIR\sing-box.exe"
-    nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "Get-Process -Name sing-box -ErrorAction SilentlyContinue | Where-Object { $$_.Path -ieq $\'$INSTDIR\sing-box.exe$\' } | Stop-Process -Force -ErrorAction SilentlyContinue"'
+  ${If} ${FileExists} "$INSTDIR\proxy.exe"
+    nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "Get-Process -Name proxy -ErrorAction SilentlyContinue | Where-Object { $$_.Path -ieq $\'$INSTDIR\proxy.exe$\' } | Stop-Process -Force -ErrorAction SilentlyContinue"'
     Sleep 300
   ${EndIf}
   File "${MAINBINARYSRCPATH}"
@@ -837,8 +837,8 @@ Section Uninstall
 
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 
-  ${If} ${FileExists} "$INSTDIR\sing-box.exe"
-    nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "Get-Process -Name sing-box -ErrorAction SilentlyContinue | Where-Object { $$_.Path -ieq $\'$INSTDIR\sing-box.exe$\' } | Stop-Process -Force -ErrorAction SilentlyContinue"'
+  ${If} ${FileExists} "$INSTDIR\proxy.exe"
+    nsExec::ExecToLog 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "Get-Process -Name proxy -ErrorAction SilentlyContinue | Where-Object { $$_.Path -ieq $\'$INSTDIR\proxy.exe$\' } | Stop-Process -Force -ErrorAction SilentlyContinue"'
     Sleep 300
   ${EndIf}
 
