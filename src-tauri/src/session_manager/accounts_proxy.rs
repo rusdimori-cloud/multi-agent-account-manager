@@ -86,7 +86,6 @@ impl SessionManager {
         true,
       )
       .await?;
-    crate::observability::record_feature("account.create");
     Ok(snap_opt.unwrap_or(self.get_snapshot().await))
   }
 
@@ -250,9 +249,9 @@ impl SessionManager {
       (AccountKey { provider_id, uuid }, dir)
     };
 
-    let needs_singbox_sync = effective_via_relay || clean_pool_id.is_some();
-    if needs_singbox_sync {
-      let _ = self.sync_singbox_runtime(app).await;
+    let needs_proxy_sync = effective_via_relay || clean_pool_id.is_some();
+    if needs_proxy_sync {
+      let _ = self.sync_proxy_runtime(app).await;
       if clean_pool_id.is_some() {
         let locked = self.inner.lock().await;
         if let Some(acc) = locked
@@ -345,10 +344,10 @@ impl SessionManager {
           Self::snapshot_from_locked(&locked)
         };
         self.emit_snapshot(app, &snap);
-        return Ok((Some(snap), created_key, resolved_alias, needs_singbox_sync));
+        return Ok((Some(snap), created_key, resolved_alias, needs_proxy_sync));
       }
 
-      return Ok((None, created_key, resolved_alias, needs_singbox_sync));
+      return Ok((None, created_key, resolved_alias, needs_proxy_sync));
     }
 
     let resolved_alias = {
@@ -363,9 +362,9 @@ impl SessionManager {
     };
     if switch_and_sync {
       let snap = self.switch_account_internal(app, created_key.clone(), false).await?;
-      Ok((Some(snap), created_key, resolved_alias, needs_singbox_sync))
+      Ok((Some(snap), created_key, resolved_alias, needs_proxy_sync))
     } else {
-      Ok((None, created_key, resolved_alias, needs_singbox_sync))
+      Ok((None, created_key, resolved_alias, needs_proxy_sync))
     }
   }
 
@@ -438,8 +437,8 @@ impl SessionManager {
             .find(|p| p.id == pool_id)
             .ok_or_else(|| "所选代理池不存在".to_string())?;
           if let Some(pref_id) = clean_pref_node_id {
-            if let Some(reason) = crate::singbox_sidecar::get_skipped_pool_node_reason(pool_id, pref_id) {
-              return Err(format!("所选节点未通过 sing-box 校验：{reason}"));
+            if let Some(reason) = crate::proxy_stub::get_skipped_pool_node_reason(pool_id, pref_id) {
+              return Err(format!("所选节点未通过 proxy 校验：{reason}"));
             }
             if let Some(sub_node) = pool.subscription_nodes.iter().find(|n| n.id == pref_id) {
               if !sub_node.enabled {
@@ -471,7 +470,7 @@ impl SessionManager {
           enable_ipv6,
         } => {
           let route_tag = format!("池「{}」· {} (固定)", pool_name, node.name);
-          return crate::singbox_sidecar::probe_subscription_node_temp(
+          return crate::proxy_stub::probe_subscription_node_temp(
             app,
             &node,
             &entry_url,
@@ -482,7 +481,7 @@ impl SessionManager {
           .await;
         }
         PoolProbeResolution::NeedsRuntimeSync => {
-          self.sync_singbox_runtime(app).await?;
+          self.sync_proxy_runtime(app).await?;
           let locked = self.inner.lock().await;
           let Some(item) = resolve_candidate(&locked.store)? else {
             return Err("所选代理池内没有可用节点（如已勾选订阅节点请先保存代理池）".to_string());
@@ -494,58 +493,7 @@ impl SessionManager {
       None
     };
 
-    if let Some((mut pool_name, mut node_name, mut pinned, mut candidate_url)) = pool_probe {
-      let local_host = candidate_url
-        .host_str()
-        .map(|h| h.trim_matches(['[', ']']).to_string());
-      let is_local_candidate = local_host
-        .as_deref()
-        .is_some_and(|h| h == "127.0.0.1" || h == "::1" || h.eq_ignore_ascii_case("localhost"));
-      if is_local_candidate {
-        let local_port = candidate_url.port_or_known_default().unwrap_or(0);
-        let is_managed_singbox = crate::singbox_sidecar::is_managed_local_port(local_port);
-        let connect_host = local_host.as_deref().unwrap_or("127.0.0.1");
-        let port_ready = local_port > 0
-          && tokio::time::timeout(
-            std::time::Duration::from_millis(350),
-            tokio::net::TcpStream::connect((connect_host, local_port)),
-          )
-          .await
-          .is_ok_and(|r| r.is_ok());
-        if is_managed_singbox && (!port_ready || !crate::singbox_sidecar::is_runtime_alive()) {
-          if let Some(pool_id) = clean_pool_id {
-            let _ = self.sync_singbox_runtime(app).await;
-            let probe_uuid = account_uuid
-              .map(str::trim)
-              .filter(|s| !s.is_empty())
-              .unwrap_or("probe000");
-            let locked = self.inner.lock().await;
-            let acc = locked
-              .store
-              .accounts
-              .iter()
-              .find(|a| a.provider_id == provider_id && a.uuid == probe_uuid);
-            if let Ok(Some((p_name, candidates, active_idx, is_pinned, _))) =
-              Self::resolve_account_pool_route_candidates(
-                &locked.store,
-                pool_id,
-                probe_uuid,
-                provider_id.as_str(),
-                acc.map(|a| a.alias.as_str()),
-                acc.and_then(|a| a.proxy_session_nonce.as_deref()),
-                clean_pref_node_id,
-                true,
-              )
-            {
-              let (_, n_name, c_url) = candidates[active_idx].clone();
-              pool_name = p_name;
-              node_name = n_name;
-              pinned = is_pinned;
-              candidate_url = c_url;
-            }
-          }
-        }
-      }
+    if let Some((pool_name, node_name, pinned, candidate_url)) = pool_probe {
       let route_tag = format!(
         "池「{}」· {} ({})",
         pool_name,
@@ -553,12 +501,11 @@ impl SessionManager {
         if pinned { "固定" } else { "自动" }
       );
       let proxy_str = candidate_url.to_string();
-      let mut result = platform::test_account_proxy(&entry_url, &proxy_str).await?;
-      let exit_info = if result.ok {
-        platform::probe_proxy_exit_ip(&proxy_str).await
-      } else {
-        None
-      };
+      let (res, exit_info) = tokio::join!(
+        platform::test_account_proxy(&entry_url, &proxy_str),
+        platform::probe_proxy_exit_ip(&proxy_str)
+      );
+      let mut result = res?;
       result.route_label = Some(route_tag.clone());
       if let Some((ip, loc)) = exit_info {
         let loc_part = loc
@@ -567,9 +514,7 @@ impl SessionManager {
           .unwrap_or_default();
         result.exit_ip = Some(ip.clone());
         result.exit_location = loc;
-        result.message = format!("{route_tag} · {} · 出口 IP {ip}{loc_part}", result.message);
-      } else if result.ok {
-        result.message = format!("{route_tag} · {} · 出口 IP 获取超时", result.message);
+        result.message = format!("{route_tag} · {} · 出口 {ip}{loc_part}", result.message);
       } else {
         result.message = format!("{route_tag} · {}", result.message);
       }
@@ -601,74 +546,34 @@ impl SessionManager {
     };
     let _ = probe_session_nonce;
 
-    let parsed_single = platform::parse_account_proxy(&resolved)?;
-    let is_socks5_single = parsed_single
-      .as_ref()
-      .is_some_and(|u| matches!(u.scheme(), "socks5" | "socks5h"));
-    let sys_pre_proxy = parsed_single
-      .as_ref()
-      .and_then(crate::proxy_bridge::detect_system_proxy_for_socks5);
-
     if proxy_via_relay.unwrap_or(false) && !resolved.trim().is_empty() {
       let (relay_spec, enable_ipv6) = {
         let locked = self.inner.lock().await;
         (
-          crate::singbox_sidecar::resolve_relay_outbound(
+          crate::proxy_stub::resolve_relay_outbound(
             &locked.store.settings.relay_proxy,
             &locked.store.proxy_pools,
           ),
           locked.store.settings.relay_proxy.enable_ipv6,
         )
       };
-      if let Some(relay_spec) = relay_spec {
-        return crate::singbox_sidecar::probe_chained_proxy_temp(
-          app,
-          &relay_spec,
-          &resolved,
-          &entry_url,
-          enable_ipv6,
-        )
-        .await;
-      }
-      if !is_socks5_single || sys_pre_proxy.is_none() {
-        return Err("请先在「代理池」中启用并配置全局前置线路代理（SOCKS5 模式未配置前置时可关闭此项以默认走系统代理）".to_string());
-      }
+      let relay_spec =
+        relay_spec.ok_or_else(|| "请先在「代理池」中启用并配置全局前置线路代理".to_string())?;
+      return crate::proxy_stub::probe_chained_proxy_temp(
+        app,
+        &relay_spec,
+        &resolved,
+        &entry_url,
+        enable_ipv6,
+      )
+      .await;
     }
 
-    let mut result = platform::test_account_proxy(&entry_url, &resolved).await?;
-    let exit_info = if result.ok {
-      platform::probe_proxy_exit_ip(&resolved).await
-    } else {
-      None
-    };
-    let socks_route_tag = if is_socks5_single {
-      let landing_target = parsed_single
-        .as_ref()
-        .and_then(|u| u.host_str().map(|h| match u.port() {
-          Some(p) => format!("{h}:{p}"),
-          None => h.to_string(),
-        }))
-        .unwrap_or_else(|| "落地".to_string());
-      if let Some(ref sys) = sys_pre_proxy {
-        let sys_host = sys.host_str().unwrap_or("system");
-        let sys_port = sys.port_or_known_default().unwrap_or(0);
-        if proxy_via_relay.unwrap_or(false) {
-          Some(format!(
-            "未配全局前置，已走系统代理({sys_host}:{sys_port}) → SOCKS5({landing_target})"
-          ))
-        } else {
-          Some(format!("系统代理({sys_host}:{sys_port}) → SOCKS5({landing_target})"))
-        }
-      } else {
-        Some(format!("直连 → SOCKS5({landing_target})（未检测到系统代理）"))
-      }
-    } else {
-      None
-    };
-    if let Some(tag) = socks_route_tag {
-      result.route_label = Some(tag.clone());
-      result.message = format!("{tag} · {}", result.message);
-    }
+    let (res, exit_info) = tokio::join!(
+      platform::test_account_proxy(&entry_url, &resolved),
+      platform::probe_proxy_exit_ip(&resolved)
+    );
+    let mut result = res?;
     if let Some((ip, loc)) = exit_info {
       let loc_part = loc
         .as_ref()
@@ -676,9 +581,7 @@ impl SessionManager {
         .unwrap_or_default();
       result.exit_ip = Some(ip.clone());
       result.exit_location = loc;
-      result.message = format!("{} · 出口 IP {ip}{loc_part}", result.message);
-    } else if result.ok {
-      result.message = format!("{} · 出口 IP 获取超时", result.message);
+      result.message = format!("{} · 出口 {ip}{loc_part}", result.message);
     }
     Ok(result)
   }
@@ -810,7 +713,7 @@ impl SessionManager {
         let app_data_dir = locked.app_data_dir.clone();
         let view_instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
         drop(locked);
-        let _ = self.sync_singbox_runtime(app).await;
+        let _ = self.sync_proxy_runtime(app).await;
         return self
           .open_desktop_session(app, account, app_data_dir, next_seq, view_instance_id, false)
           .await;
@@ -836,7 +739,7 @@ impl SessionManager {
     let snap = Self::snapshot_from_locked(&locked);
     drop(locked);
     if proxy_changed {
-      let _ = self.sync_singbox_runtime(app).await;
+      let _ = self.sync_proxy_runtime(app).await;
     }
     Ok(snap)
   }
@@ -845,7 +748,7 @@ impl SessionManager {
     &self,
     source: &str,
   ) -> Result<Vec<SubscriptionNode>, String> {
-    crate::singbox_sidecar::fetch_subscription_nodes(source).await
+    crate::proxy_stub::fetch_subscription_nodes(source).await
   }
 
   #[allow(clippy::too_many_arguments)]
@@ -888,7 +791,7 @@ impl SessionManager {
       } else {
         self.inner.lock().await.store.settings.relay_proxy.enable_ipv6
       };
-      crate::singbox_sidecar::validate_subscription_nodes(&sub_nodes, effective_ipv6).await?;
+      crate::proxy_stub::validate_subscription_nodes(&sub_nodes, effective_ipv6).await?;
     }
     let timezone = raw_timezone
       .map(platform::parse_account_timezone)
@@ -1069,7 +972,7 @@ impl SessionManager {
       )
     };
 
-    if let Err(err) = self.sync_singbox_runtime(app).await {
+    if let Err(err) = self.sync_proxy_runtime(app).await {
       let rollback_snap = {
         let mut locked = self.inner.lock().await;
         if let Some(old_pool) = prev_pool {
@@ -1098,7 +1001,7 @@ impl SessionManager {
         locked.persist_or_notify(MessageWrites::Unchanged);
         Self::snapshot_from_locked(&locked)
       };
-      let _ = self.sync_singbox_runtime(app).await;
+      let _ = self.sync_proxy_runtime(app).await;
       self.emit_snapshot(app, &rollback_snap);
       return Err(err);
     }
@@ -1174,7 +1077,7 @@ impl SessionManager {
         let app_data_dir = locked.app_data_dir.clone();
         let view_instance_id = self.view_counter.fetch_add(1, Ordering::SeqCst);
         drop(locked);
-        let _ = self.sync_singbox_runtime(app).await;
+        let _ = self.sync_proxy_runtime(app).await;
         return self
           .open_desktop_session(app, account, app_data_dir, next_seq, view_instance_id, false)
           .await;
@@ -1235,7 +1138,7 @@ impl SessionManager {
       Self::snapshot_from_locked(&locked)
     };
 
-    let _ = self.sync_singbox_runtime(app).await;
+    let _ = self.sync_proxy_runtime(app).await;
     Ok(snap)
   }
 
@@ -1291,7 +1194,7 @@ impl SessionManager {
         enable_ipv6: next_ipv6,
       };
       if enabled
-        && crate::singbox_sidecar::resolve_relay_outbound(&next_cfg, &locked.store.proxy_pools)
+        && crate::proxy_stub::resolve_relay_outbound(&next_cfg, &locked.store.proxy_pools)
           .is_none()
       {
         return Err("所选前置线路节点无效或当前代理池暂无可用节点".to_string());
@@ -1330,7 +1233,7 @@ impl SessionManager {
       Self::snapshot_from_locked(&locked)
     };
 
-    self.sync_singbox_runtime(app).await?;
+    self.sync_proxy_runtime(app).await?;
     self.emit_snapshot(app, &snap);
     Ok(snap)
   }
@@ -1344,7 +1247,6 @@ impl SessionManager {
     bypass_tun: bool,
     enable_ipv6: Option<bool>,
   ) -> Result<Vec<ProxyPoolNodeTestResult>, String> {
-    crate::observability::record_feature("proxy_pool.test");
     let has_nonempty_manual = raw_proxies
       .iter()
       .any(|l| !l.trim().is_empty() && !l.trim().starts_with('#'));
@@ -1359,33 +1261,23 @@ impl SessionManager {
       self.inner.lock().await.store.settings.relay_proxy.enable_ipv6
     };
     #[cfg(mobile)]
-    crate::singbox_sidecar::validate_subscription_nodes(&sub_nodes, effective_ipv6).await?;
+    crate::proxy_stub::validate_subscription_nodes(&sub_nodes, effective_ipv6).await?;
     let proxies = if has_nonempty_manual {
       Self::expand_proxy_pool_entries(raw_proxies)?
     } else {
       Vec::new()
     };
-    let trimmed_provider = raw_provider.trim();
-    let (pid_str, target_url): (String, Option<String>) =
-      if trimmed_provider.is_empty() || trimmed_provider.eq_ignore_ascii_case("generic") {
-        ("muse".to_string(), None)
-      } else {
-        let provider_id =
-          ProviderId::parse(trimmed_provider).ok_or_else(|| "无效的服务标识".to_string())?;
-        let entry_url = resolve_provider(&provider_id)
-          .map(|spec| spec.info.entry_url)
-          .filter(|u| !u.trim().is_empty());
-        (provider_id.as_str().to_string(), entry_url)
-      };
+    let provider_id =
+      ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    let pid_str = provider_id.as_str().to_string();
     let sem = Arc::new(tokio::sync::Semaphore::new(12));
     let mut tasks = Vec::with_capacity(proxies.len());
     for proxy in proxies {
       let resolved = platform::resolve_proxy_url_template(&proxy, &pid_str, "probe000", Some("probe"));
       let permit_sem = Arc::clone(&sem);
-      let target_owned = target_url.clone();
       tasks.push(tokio::spawn(async move {
         let _permit = permit_sem.acquire_owned().await;
-        match platform::test_proxy_node_for_target(&resolved, target_owned.as_deref()).await {
+        match platform::test_proxy_node_latency(&resolved).await {
           Ok(res) => ProxyPoolNodeTestResult {
             node_id: None,
             proxy,
@@ -1411,12 +1303,11 @@ impl SessionManager {
     }
 
     if has_active_sub {
-      let sub_res = crate::singbox_sidecar::test_subscription_nodes_temp(
+      let sub_res = crate::proxy_stub::test_subscription_nodes_temp(
         app,
         &sub_nodes,
         bypass_tun,
         effective_ipv6,
-        target_url.as_deref(),
       )
       .await?;
       for (node_id, label, outcome) in sub_res {
@@ -1481,14 +1372,14 @@ impl SessionManager {
               true,
             ));
           }
-          for u in crate::singbox_sidecar::get_pool_local_proxies(&pool.id) {
+          for u in crate::proxy_stub::get_pool_local_proxies(&pool.id) {
             unique_proxies.insert(u.to_string());
           }
           continue;
         }
       }
       if acc.proxy_pool_id.is_none() && acc.proxy_via_relay && relay_enabled {
-        if let Some(chained) = crate::singbox_sidecar::get_chained_account_proxy(&acc.uuid) {
+        if let Some(chained) = crate::proxy_stub::get_chained_account_proxy(&acc.uuid) {
           unique_proxies.insert(chained.to_string());
           continue;
         }
@@ -1534,7 +1425,7 @@ impl SessionManager {
     for acc in accounts {
       if let Some(pid) = acc.proxy_pool_id.as_deref() {
         if let Some(pool) = pools.iter().find(|p| p.id == pid) {
-          let sb_nodes = crate::singbox_sidecar::get_pool_local_nodes(&pool.id);
+          let sb_nodes = crate::proxy_stub::get_pool_local_nodes(&pool.id);
           if let Some(node_id) = acc
             .proxy_pool_node_id
             .as_deref()
@@ -1682,7 +1573,7 @@ impl SessionManager {
         }
       }
       if acc.proxy_pool_id.is_none() && acc.proxy_via_relay && relay_enabled {
-        if let Some(chained) = crate::singbox_sidecar::get_chained_account_proxy(&acc.uuid) {
+        if let Some(chained) = crate::proxy_stub::get_chained_account_proxy(&acc.uuid) {
           let (ok, latency_ms, message) = result_map
             .get(chained.as_str())
             .cloned()
@@ -2021,20 +1912,6 @@ impl SessionManager {
       let _ = (url, proxy_raw, profile_dir);
       let parsed_uuid = Uuid::parse_str(&key.uuid).map_err(|_| "账号资料标识无效".to_string())?;
       platform::write_macos_cookies_to_store(app, parsed_uuid, specs, clear_hosts).await?;
-      let seeded_header = specs
-        .iter()
-        .filter(|c| !c.name.trim().is_empty())
-        .map(|c| format!("{}={}", c.name.trim(), c.value))
-        .collect::<Vec<_>>()
-        .join("; ");
-      if let Ok(mut cache) = self.windows_protocol_cookie_cache.lock() {
-        let cache_key = base_account_key(key);
-        if seeded_header.is_empty() {
-          cache.remove(&cache_key);
-        } else {
-          cache.insert(cache_key, (seeded_header, now_ms()));
-        }
-      }
       return Ok(None);
     }
 
@@ -2128,27 +2005,14 @@ impl SessionManager {
         let _ = wv.close();
       }
       if apply_res.is_ok() {
-        let seeded_header = specs
-          .iter()
-          .filter(|c| !c.name.trim().is_empty())
-          .map(|c| format!("{}={}", c.name.trim(), c.value))
-          .collect::<Vec<_>>()
-          .join("; ");
-        if let Ok(mut cache) = self.windows_protocol_cookie_cache.lock() {
-          let cache_key = base_account_key(key);
-          if seeded_header.is_empty() {
-            cache.remove(&cache_key);
-          } else {
-            cache.insert(cache_key, (seeded_header, now_ms()));
-          }
-        }
+        self.invalidate_windows_protocol_cookie_cache(key);
       }
       apply_res
     }
 
     #[cfg(mobile)]
     {
-      let _ = (proxy_raw, profile_dir);
+      let _ = (self, proxy_raw, profile_dir);
       let headers = specs
         .iter()
         .map(platform::imported_cookie_to_set_cookie_header)
@@ -2175,20 +2039,7 @@ impl SessionManager {
         clear_hosts.to_vec(),
       )
       .await?;
-      let seeded_header = specs
-        .iter()
-        .filter(|c| !c.name.trim().is_empty())
-        .map(|c| format!("{}={}", c.name.trim(), c.value))
-        .collect::<Vec<_>>()
-        .join("; ");
-      if let Ok(mut cache) = self.windows_protocol_cookie_cache.lock() {
-        let cache_key = base_account_key(key);
-        if seeded_header.is_empty() {
-          cache.remove(&cache_key);
-        } else {
-          cache.insert(cache_key, (seeded_header, now_ms()));
-        }
-      }
+      self.invalidate_windows_protocol_cookie_cache(key);
       Ok(None)
     }
 
@@ -2272,13 +2123,10 @@ impl SessionManager {
         &cookie_hosts,
       )
       .await?;
-    crate::observability::record_feature("account.import_cookie");
+    self.invalidate_windows_protocol_cookie_cache(&key);
     Self::clear_translate_thread_cache_for_account(&provider_id, &uuid);
     if provider_id.is_muse() {
       crate::protocol_muse::invalidate_account_caches(&uuid);
-    }
-    if provider_id.is_gemini() {
-      crate::protocol_gemini::clear_persisted_state(&profile_dir, &uuid);
     }
     if provider_id.is_hark() {
       self.clear_pending_hark_login(&uuid);
@@ -2290,9 +2138,6 @@ impl SessionManager {
         let mut locked = self.inner.lock().await;
         if provider_id.is_hark() && locked.hark_browser_waiting_uuid.as_deref() == Some(uuid.as_str()) {
           locked.hark_browser_waiting_uuid = None;
-        }
-        if provider_id.is_gemini() && locked.gemini_browser_waiting_uuid.as_deref() == Some(uuid.as_str()) {
-          locked.gemini_browser_waiting_uuid = None;
         }
         locked.account_page_errors.remove(&key);
         locked.prewarm_failed.remove(&key);
@@ -2308,7 +2153,7 @@ impl SessionManager {
           .iter_mut()
           .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
         {
-          dot_protocol_mode = target.provider_id.is_dot() || target.provider_id.is_gemini();
+          dot_protocol_mode = target.provider_id.is_dot();
           xiaodou_protocol_mode = target.provider_id.is_xiaodou() && target.lightweight_chat;
           target.auth_state = if provider_id.is_custom() {
             AuthState::Authenticated
@@ -2512,10 +2357,6 @@ impl SessionManager {
         locked.dot_browser_waiting_uuid = None;
         locked.dot_oauth_authorize_url = None;
       }
-      if provider_id.is_gemini() && locked.gemini_browser_waiting_uuid.as_deref() == Some(uuid.as_str()) {
-        self.cancel_pending_gemini_browser_login_for_uuid(&uuid);
-        locked.gemini_browser_waiting_uuid = None;
-      }
       let active_matches = locked
         .active_slot
         .as_ref()
@@ -2562,7 +2403,7 @@ impl SessionManager {
     }
 
     if removed_via_relay {
-      let _ = self.sync_singbox_runtime(app).await;
+      let _ = self.sync_proxy_runtime(app).await;
     }
     Ok(self.get_snapshot().await)
   }
