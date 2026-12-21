@@ -1,5 +1,9 @@
 use super::*;
 
+/// Pencegah putaran kosong A2A (已拦截空转). Dimatikan atas permintaan pemilik:
+/// estafet hanya dibatasi oleh batas lompatan dan batas kunjungan per anggota.
+const A2A_PINGPONG_GUARD_ENABLED: bool = false;
+
 impl SessionManager {
   #[allow(clippy::too_many_arguments)]
   pub(super) async fn try_protocol_member_turn(
@@ -3104,6 +3108,9 @@ impl SessionManager {
           let filtered_targets: Vec<AccountKey> = explicit_targets
             .into_iter()
             .filter(|t| {
+              if !A2A_PINGPONG_GUARD_ENABLED {
+                return true;
+              }
               if let Some(reason) = Self::should_circuit_break_a2a_pingpong(
                 &chain_done_refs,
                 &actual_key,
