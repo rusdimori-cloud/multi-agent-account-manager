@@ -139,7 +139,6 @@ export interface WebDavConfig {
   autoPullOnResume?: boolean;
   autoPushIntervalMins?: number;
   autoIncludeProxy?: boolean;
-  autoIncludeFullConfig?: boolean;
   syncDeviceId?: string;
   syncEventsCursor?: number;
   syncRealtimeEnabled?: boolean;
@@ -199,16 +198,8 @@ export interface ComputerUseSettings {
   appBlocklist: string[];
   appAllowlist: string[];
   allowRemoteControl?: boolean;
-  serializeShellAndFile?: boolean;
   localBrainAgentId?: string | null;
   localBrainAgentKeys?: string[];
-}
-
-export interface DesktopQueueStatus {
-  busy: boolean;
-  activeTool: string | null;
-  activeCaller: string | null;
-  waitingCount: number;
 }
 
 export interface RemoteHostPresence {
@@ -317,8 +308,6 @@ export interface LocalGatewayPoolTestResult {
 
 export interface AppSettings {
   minimizeToTray: boolean;
-  preventSleep?: boolean;
-  telemetryEnabled?: boolean;
   globalShortcut: string;
   autoApprove: boolean;
   isolateSameProxyKeepAlive: boolean;
@@ -788,7 +777,6 @@ export interface AccountPageError {
 }
 
 export interface ManagerSnapshot {
-  stateVersion?: number;
   platform: string;
   providers: ProviderInfo[];
   accounts: AccountRecord[];
@@ -815,7 +803,6 @@ export interface ManagerSnapshot {
   harkBrowserWaitingUuid?: string | null;
   dotBrowserWaitingUuid?: string | null;
   dotOauthAuthorizeUrl?: string | null;
-  geminiBrowserWaitingUuid?: string | null;
   officialRelayUrl?: string | null;
   officialServerUrl?: string | null;
   protocolCaptureEnabled?: boolean;
@@ -872,152 +859,6 @@ export interface ExportSyncBundleResponse {
   cookieAccountCount: number;
 }
 
-export interface SponsorItem {
-  id: string;
-  name: string;
-  logoUrl: string;
-  bannerUrl?: string;
-  posterUrl?: string;
-  sidebarImageUrl?: string;
-  mobileBannerUrl?: string;
-  desktopBannerUrl?: string;
-  bannerTone?: "default" | "blue" | "emerald" | "amber" | string;
-  category: string;
-  tagline: string;
-  perks: string[];
-  placements: string[];
-  featured?: boolean;
-  badge?: string;
-  badgeTone?: "accent" | "hot" | "new" | string;
-  couponCode: string;
-  couponNote?: string;
-  platforms?: string[];
-  minVersion?: string;
-  maxVersion?: string;
-  ctaText: string;
-  linkUrl: string;
-  weight: number;
-  durationSec?: number;
-  enabled: boolean;
-  visibility?: "admin_only" | "public" | string;
-  startAtMs: number;
-  endAtMs: number;
-}
-
-export interface SponsorsPayload {
-  enabled: boolean;
-  visibility?: "off" | "admin_only" | "public" | string;
-  previewMode?: boolean;
-  bannerDismissible?: boolean;
-  sidebarLayout?: "carousel" | "dual" | string;
-  carouselIntervalSec?: number;
-  carouselOrder?: "weight" | "manual" | string;
-  entryText: string;
-  entryBadge: string;
-  title: string;
-  subtitle: string;
-  items: SponsorItem[];
-  version: number;
-  updatedAtMs: number;
-}
-
-export interface LotteryPrize {
-  name: string;
-  kind: string;
-  value: string;
-  count: number;
-  linkUrl: string;
-}
-
-export interface LotteryRound {
-  id: string;
-  title: string;
-  description: string;
-  prizes: LotteryPrize[];
-  status: string;
-  visibility?: "off" | "admin_only" | "public" | string;
-  requireDevice: boolean;
-  requireEmail: boolean;
-  minAccountAgeHours: number;
-  startAtMs: number;
-  drawAtMs: number;
-  drawnAtMs: number;
-  createdAtMs: number;
-  entryCount: number;
-  winnerCount: number;
-}
-
-export interface LotteryWinPayload {
-  nodeType?: "subscription" | "single" | string;
-  format?: "subscription" | "single" | string;
-  url?: string;
-  region?: string;
-  expireHint?: string;
-  expireNote?: string;
-  platform?: string;
-  username?: string;
-  password?: string;
-  totp?: string;
-  loginUrl?: string;
-  extra?: string;
-  code?: string;
-  redeemUrl?: string;
-  days?: number;
-  newExpiresAtMs?: number;
-  permanent?: boolean;
-  note?: string;
-}
-
-export interface LotteryWinItem {
-  id: string;
-  roundId: string;
-  roundTitle: string;
-  prizeName: string;
-  prizeKind: string;
-  prizeValue: string;
-  rewardCode: string;
-  linkUrl: string;
-  status: string;
-  payload?: LotteryWinPayload;
-  adminNote?: string;
-  createdAtMs: number;
-  issuedAtMs?: number;
-  claimedAtMs?: number;
-}
-
-export interface LotteryPublicWinner {
-  usernameMasked: string;
-  prizeName: string;
-  prizeKind: string;
-}
-
-export interface LotteryCurrentPayload {
-  loggedIn: boolean;
-  previewMode?: boolean;
-  needEmailBind: boolean;
-  unclaimedCount?: number;
-  round: LotteryRound | null;
-  joined: boolean;
-  eligible: boolean;
-  ineligibleReason: string;
-  myWin: LotteryWinItem | null;
-  myWins: LotteryWinItem[];
-  winners: LotteryPublicWinner[];
-}
-
-export interface MyWinsPayload {
-  loggedIn: boolean;
-  unclaimedCount: number;
-  items: LotteryWinItem[];
-}
-
-export interface LotteryJoinResult {
-  roundId: string;
-  joined: boolean;
-  alreadyJoined: boolean;
-  entryCount: number;
-}
-
 export interface SyncImportSummary {
   addedAccounts: number;
   updatedAccounts: number;
@@ -1026,26 +867,6 @@ export interface SyncImportSummary {
   mergedGroups: number;
   mergedExternalAgents: number;
   mergedProxyPools?: number;
-  mergedMcpServers?: number;
-  restoredAppConfig?: boolean;
-}
-
-export interface SpecialThanksItem {
-  name: string;
-  avatarDataUrl?: string | null;
-  note?: string | null;
-}
-
-export interface SpecialThanksInfo {
-  title: string;
-  subtitle: string;
-  footerTip: string;
-  updatedAt?: string | null;
-  qq: SpecialThanksItem[];
-  wechat: SpecialThanksItem[];
-  alipay: SpecialThanksItem[];
-  binance: SpecialThanksItem[];
-  source: string;
 }
 
 export interface ImportSyncBundleResponse {
@@ -1111,33 +932,10 @@ export interface CommunityQrInfo {
   subtitle: string;
   qrDataUrl: string | null;
   wechatQrDataUrl: string | null;
-  qr2DataUrl?: string | null;
-  wechatQr2DataUrl?: string | null;
   wechatId: string;
-  qqGroup2?: string;
   telegramUrl: string;
   groupTip: string;
   githubUrl: string;
   updatedAt: string | null;
   source: string;
-}
-
-export interface DiagnosticPreview {
-  reportServerConfigured: boolean;
-  platform: string;
-  appVersion: string;
-  osInfo: string;
-  logLines: number;
-  byteSize: number;
-  meta: Record<string, unknown>;
-  logsPreview: string;
-}
-
-export interface DiagnosticSubmitResult {
-  reportId: string | null;
-  uploaded: boolean;
-  savedLocalPath: string | null;
-  logLines: number;
-  byteSize: number;
-  message: string;
 }
