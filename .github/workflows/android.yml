@@ -60,10 +60,14 @@ jobs:
           PYEOF
       - name: Build test APK
         if: env.APK_VARIANT == 'debug'
+        env:
+          # APK debug dibuat ringan: hanya ARM 64-bit (HP modern) dan tanpa data debug Rust.
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_DEV_STRIP: "debuginfo"
         run: |
           ok=0
           for attempt in 1 2 3; do
-            if npm run tauri -- android build --debug --apk --ci; then
+            if npm run tauri -- android build --debug --apk --ci --target aarch64; then
               ok=1
               break
             fi
@@ -73,7 +77,10 @@ jobs:
           if [ "$ok" -ne 1 ]; then
             exit 1
           fi
-          cp src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk "$RUNNER_TEMP/muse-ai-kopdar-debug.apk"
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -path '*debug*' -name '*.apk' | head -n 1)
+          : "${apk:?Missing debug APK}"
+          ls -la "$apk"
+          cp "$apk" "$RUNNER_TEMP/muse-ai-kopdar-debug.apk"
       - name: Build release APK
         if: env.APK_VARIANT == 'release'
         run: |
