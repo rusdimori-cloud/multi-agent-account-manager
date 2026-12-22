@@ -36,6 +36,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # Cache dependensi Gradle supaya tidak selalu mengunduh ulang dari Maven Central (sering kena HTTP 429).
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - name: Install Android SDK and NDK
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;$BUILD_TOOLS" "ndk;$NDK_VERSION"
@@ -72,7 +76,7 @@ jobs:
               break
             fi
             echo "Android debug APK build failed on attempt $attempt, retrying..." >&2
-            sleep 20
+            sleep 90
           done
           if [ "$ok" -ne 1 ]; then
             exit 1
@@ -91,7 +95,7 @@ jobs:
               break
             fi
             echo "Android release APK build failed on attempt $attempt, retrying..." >&2
-            sleep 20
+            sleep 90
           done
           if [ "$ok" -ne 1 ]; then
             exit 1
