@@ -1,0 +1,723 @@
+/* =============================================================================
+   Kotak pesan grup (mobile) dan popup pengaturannya.
+   Satu kartu bulat: tempat menulis di atas, chip ikon di bawah, seperti
+   kotak tulis Muse native. Mode, batas lompatan, penerima, dan lampiran
+   dibuka lewat popup supaya baris kontrol tidak lagi menumpuk.
+   Alasan desain (antislop R-31):
+   - Satu kartu dengan bayangan lembut: kotak tulis adalah fokus layar ini.
+   - Chip berisi ikon + nilai aktif: pengguna langsung tahu mode yang dipakai.
+   - Popup bawah (sheet) di mobile: pola sentuh yang sudah dikenal di Android/iOS.
+   ============================================================================= */
+
+.wx-mobile .group-composer {
+  padding: 6px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: none;
+  background: var(--k-bg);
+}
+
+.wx-mobile .group-input-wrap {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.k-cmp-stopwrap:empty,
+.k-cmp-stopwrap:has(.wx-toolbar-stop-wrap:empty),
+.group-composer:has(.group-round-ops) .k-cmp-stopwrap {
+  display: none;
+}
+
+.k-cmp-stopwrap {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 2px 6px;
+}
+
+.k-cmp-box {
+  background: var(--k-surface);
+  border: 0.5px solid var(--k-line-2);
+  border-radius: 24px;
+  box-shadow: 0 1px 2px rgba(16, 16, 14, 0.05), 0 6px 24px rgba(16, 16, 14, 0.07);
+  padding: 6px 6px 6px;
+  transition: border-color var(--k-d-2) var(--k-ease);
+}
+
+:root[data-theme="dark"] .k-cmp-box {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.k-cmp-box:focus-within {
+  border-color: var(--k-ink-3);
+}
+
+.k-cmp-box .group-quote-bar {
+  margin: 2px 2px 4px;
+  border-radius: var(--k-r-md);
+}
+
+.k-cmp-box .composer-attach-tray,
+.k-cmp-box [class*="attach-tray"] {
+  margin: 2px 2px 4px;
+}
+
+textarea.k-cmp-input,
+.wx-mobile textarea.k-cmp-input {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  resize: none;
+  border: 0 !important;
+  outline: none;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--k-ink);
+  font: 15px/1.5 var(--k-font);
+  padding: 8px 10px 4px;
+  max-height: 40dvh;
+  overflow-y: hidden;
+}
+
+textarea.k-cmp-input::placeholder {
+  color: var(--k-ink-3);
+}
+
+textarea.k-cmp-input:focus-visible {
+  box-shadow: none !important;
+}
+
+.k-cmp-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.k-cmp-ibtn,
+.k-cmp-send {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  transition: background var(--k-d-1), transform var(--k-d-1) var(--k-ease), opacity var(--k-d-1);
+}
+
+.k-cmp-ibtn {
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+}
+
+.k-cmp-ibtn[aria-expanded="true"] {
+  background: var(--k-fill-2);
+  color: var(--k-ink);
+}
+
+.k-cmp-plus .gf {
+  transition: transform var(--k-d-3) var(--k-ease);
+}
+
+.k-cmp-plus[aria-expanded="true"] .gf {
+  transform: rotate(45deg);
+}
+
+.k-cmp-send {
+  background: var(--k-solid);
+  color: var(--k-on-solid);
+}
+
+.k-cmp-send:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.k-cmp-ibtn:active,
+.k-cmp-send:not(:disabled):active {
+  transform: scale(0.93);
+}
+
+.k-cmp-chips {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.k-cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 9px 0 8px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: transparent;
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-12);
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+  min-width: 0;
+  cursor: pointer;
+  transition: background var(--k-d-1), color var(--k-d-1);
+}
+
+.k-cmp-chip .gf {
+  width: 16px;
+  height: 16px;
+}
+
+.k-cmp-chip[aria-expanded="true"] {
+  background: var(--k-surface);
+  color: var(--k-ink);
+  box-shadow: 0 1px 2px rgba(16, 16, 14, 0.12);
+}
+
+.k-cmp-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.k-cmp-target {
+  flex: 0 1 auto;
+}
+
+.k-cmp-target .k-cmp-lbl {
+  max-width: 96px;
+}
+
+.k-cmp-spacer {
+  flex: 1;
+  min-width: 0;
+}
+
+.wx-mobile .group-mention-menu {
+  bottom: calc(100% + 6px);
+}
+
+/* ---------------- Popup (sheet) ---------------- */
+.k-gsheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: var(--k-scrim);
+}
+
+.k-gsheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 901;
+  max-height: 86dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--k-surface);
+  color: var(--k-ink);
+  border-radius: 22px 22px 0 0;
+  box-shadow: var(--k-shadow-sheet);
+  padding: 8px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  outline: none;
+}
+
+.k-gsheet-scrim.is-enter {
+  animation: k-fade var(--k-d-2) var(--k-ease) both;
+}
+
+.k-gsheet.is-enter {
+  animation: k-sheet-up var(--k-d-3) var(--k-ease-ios) both;
+}
+
+.k-gsheet-grab {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--k-line-2);
+  margin: 0 auto 10px;
+}
+
+.k-gsheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.k-gsheet-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--k-fs-17);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.k-gsheet-x {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.k-gsheet-sub {
+  margin: 0 0 12px;
+  font-size: var(--k-fs-12);
+  color: var(--k-ink-3);
+  line-height: 1.45;
+}
+
+.k-gsheet-sec {
+  margin: 18px 2px 6px;
+  font-size: var(--k-fs-12);
+  font-weight: 600;
+  color: var(--k-ink-3);
+}
+
+.k-gsheet-opt,
+.k-gsheet-toggle,
+.k-gsheet-act {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--k-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--k-d-1);
+}
+
+.k-gsheet-toggle,
+.k-gsheet-act {
+  align-items: center;
+}
+
+.k-gsheet-opt:hover,
+.k-gsheet-toggle:hover,
+.k-gsheet-act:hover {
+  background: var(--k-fill);
+}
+
+.k-gsheet-act:disabled {
+  opacity: 0.45;
+}
+
+.k-gsheet-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.k-gsheet-t {
+  display: block;
+  font-size: var(--k-fs-14);
+  font-weight: 500;
+}
+
+.k-gsheet-d {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--k-fs-12);
+  line-height: 1.45;
+  color: var(--k-ink-3);
+}
+
+.k-gsheet-radio,
+.k-gsheet-check {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+  border: 1.5px solid var(--k-line-2);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transition: background var(--k-d-1), border-color var(--k-d-1);
+}
+
+.k-gsheet-check {
+  border-radius: 6px;
+}
+
+[aria-checked="true"] > .k-gsheet-radio,
+[aria-checked="true"] > .k-gsheet-check {
+  background: var(--k-solid);
+  border-color: var(--k-solid);
+}
+
+[aria-checked="true"] > .k-gsheet-radio::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k-on-solid);
+}
+
+[aria-checked="true"] > .k-gsheet-check::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: 2px solid var(--k-on-solid);
+  border-top: 0;
+  border-right: 0;
+  transform: translateY(-1px) rotate(-45deg);
+}
+
+.k-gsheet-order {
+  min-width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+  border-radius: 6px;
+  background: var(--k-solid);
+  color: var(--k-on-solid);
+  font-size: var(--k-fs-11);
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+
+.k-gsheet-switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill-2);
+  transition: background var(--k-d-2);
+}
+
+.k-gsheet-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform var(--k-d-2) var(--k-ease);
+}
+
+[aria-checked="true"] > .k-gsheet-switch {
+  background: var(--k-ok);
+}
+
+[aria-checked="true"] > .k-gsheet-switch::after {
+  transform: translateX(18px);
+}
+
+.k-gsheet-seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--k-r-md);
+  background: var(--k-fill);
+}
+
+.k-gsheet-seg button {
+  flex: 1;
+  height: 36px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-13);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.k-gsheet-seg button[aria-checked="true"] {
+  background: var(--k-surface);
+  color: var(--k-ink);
+  box-shadow: 0 1px 2px rgba(16, 16, 14, 0.12);
+}
+
+.k-gsheet-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: var(--k-fill);
+}
+
+.k-gsheet-steplab {
+  font-size: var(--k-fs-13);
+  color: var(--k-ink-2);
+}
+
+.k-gsheet-stepctl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.k-gsheet-stepctl button {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: var(--k-surface);
+  color: var(--k-ink);
+  font-size: 18px;
+  line-height: 1;
+  box-shadow: 0 1px 2px rgba(16, 16, 14, 0.1);
+  cursor: pointer;
+}
+
+.k-gsheet-stepctl button:disabled {
+  opacity: 0.35;
+}
+
+.k-gsheet-stepctl input.group-hops-input {
+  width: 44px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--k-ink);
+  text-align: center;
+  font-size: var(--k-fs-17);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.k-gsheet-stepctl input::-webkit-outer-spin-button,
+.k-gsheet-stepctl input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.k-gsheet-hint {
+  margin: 10px 2px 0;
+  font-size: var(--k-fs-12);
+  line-height: 1.5;
+  color: var(--k-ink-3);
+}
+
+.k-gsheet-grp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 2px 4px;
+}
+
+.k-gsheet-grpicon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.k-gsheet-grpicon > * {
+  max-width: 20px;
+  max-height: 20px;
+}
+
+.k-gsheet-grpname {
+  flex: 1;
+  font-size: var(--k-fs-12);
+  font-weight: 600;
+  color: var(--k-ink-3);
+}
+
+.k-gsheet-mini {
+  height: 30px;
+  padding: 0 11px;
+  border: none;
+  border-radius: var(--k-r-full);
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+  font-size: var(--k-fs-12);
+  cursor: pointer;
+}
+
+.k-gsheet-mini[aria-checked="true"] {
+  background: var(--k-solid);
+  color: var(--k-on-solid);
+}
+
+.k-gsheet-select {
+  margin-top: 6px;
+}
+
+.k-gsheet-select select {
+  width: 100%;
+  max-width: none;
+  height: 42px;
+}
+
+.k-gsheet-acticon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--k-fill);
+  color: var(--k-ink-2);
+}
+
+.k-gsheet-done {
+  width: 100%;
+  height: 46px;
+  margin-top: 16px;
+  border: none;
+  border-radius: 14px;
+  background: var(--k-solid);
+  color: var(--k-on-solid);
+  font-size: var(--k-fs-15);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* =============================================================================
+   Balon chat: jawaban agen kini memakai balon abu-abu di kiri.
+   Warna balon user bisa dipilih di Pengaturan > Tampilan (data-bubble di <html>).
+   ============================================================================= */
+:root {
+  --k-ububble-bg: var(--k-solid);
+  --k-ububble-ink: var(--k-on-solid);
+  --k-ububble-line: transparent;
+}
+:root[data-bubble="putih"] { --k-ububble-bg: #ffffff; --k-ububble-ink: #111110; --k-ububble-line: rgba(20, 20, 18, 0.15); }
+:root[data-bubble="cokelat"] { --k-ububble-bg: #7a6350; --k-ububble-ink: #ffffff; }
+:root[data-bubble="biru"] { --k-ububble-bg: #0a66d6; --k-ububble-ink: #ffffff; }
+:root[data-bubble="ungu"] { --k-ububble-bg: #8547c9; --k-ububble-ink: #ffffff; }
+:root[data-bubble="merah-muda"] { --k-ububble-bg: #c8077a; --k-ububble-ink: #ffffff; }
+:root[data-bubble="oranye"] { --k-ububble-bg: #ad5a00; --k-ububble-ink: #ffffff; }
+:root[data-bubble="hijau"] { --k-ububble-bg: #3d7500; --k-ububble-ink: #ffffff; }
+
+.group-bubble.user,
+.wx-mobile .group-msg.user .group-bubble,
+.wx-desktop .group-bubble.user {
+  background: var(--k-ububble-bg);
+  color: var(--k-ububble-ink);
+  border: 0.5px solid var(--k-ububble-line);
+}
+
+.group-bubble.user .md-link,
+.group-bubble.user .group-media-thumb-wrap .mini-link-btn {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.group-bubble.user .md-inline-code,
+.group-msg.user .group-mention-tag {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+}
+
+.group-bubble.assistant,
+.wx-mobile .group-msg.assistant .group-bubble,
+.wx-desktop .group-bubble.assistant {
+  padding: 9px 14px;
+  max-width: 100%;
+  background: var(--k-surface-2);
+  color: var(--k-ink);
+  border-radius: var(--k-r-xl);
+  border-bottom-left-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.group-bubble.assistant .md-pre,
+.group-bubble.assistant pre {
+  max-width: 100%;
+}
+
+/* Pilihan warna balon di Pengaturan > Tampilan */
+.k-bubble-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--k-r-lg);
+  background: var(--k-bg-2);
+  margin-bottom: 10px;
+}
+
+.k-bubble-preview .k-bp-agent,
+.k-bubble-preview .k-bp-user {
+  max-width: 78%;
+  padding: 8px 12px;
+  font-size: var(--k-fs-13);
+  line-height: 1.45;
+}
+
+.k-bubble-preview .k-bp-agent {
+  align-self: flex-start;
+  background: var(--k-surface-2);
+  color: var(--k-ink);
+  border-radius: 18px 18px 18px 6px;
+}
+
+.k-bubble-preview .k-bp-user {
+  align-self: flex-end;
+  background: var(--k-ububble-bg);
+  color: var(--k-ububble-ink);
+  border: 0.5px solid var(--k-ububble-line);
+  border-radius: 18px 18px 6px 18px;
+}
+
+.k-bubble-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 6px 4px 4px;
+}
+
+.k-bubble-sw {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0.5px solid var(--k-line-2);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.k-bubble-sw[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--k-ink);
+}
+
+.k-bubble-name {
+  margin: 6px 2px 0;
+  font-size: var(--k-fs-12);
+  color: var(--k-ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .k-gsheet.is-enter,
+  .k-gsheet-scrim.is-enter {
+    animation: none;
+  }
+}
+:root[data-reduce-motion="true"] .k-gsheet.is-enter,
+:root[data-reduce-motion="true"] .k-gsheet-scrim.is-enter {
+  animation: none;
+}

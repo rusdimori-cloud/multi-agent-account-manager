@@ -1,6 +1,6 @@
 import { english } from "./locales/en";
 import { indonesian } from "./locales/id";
-import { BACKEND_EXACT_ID } from "./locales/backend-id";
+import { BACKEND_EXACT_ID, BACKEND_FORMAT_ID } from "./locales/backend-id";
 
 export type AppLanguage = "zh-CN" | "en" | "id";
 
@@ -532,6 +532,7 @@ const BACKEND_PATTERN_RULES: ReadonlyArray<readonly [RegExp, (...args: string[])
 ];
 
 const BACKEND_PATTERN_RULES_ID: ReadonlyArray<readonly [RegExp, (...args: string[]) => string]> = [
+  [/^仅(?:账号|主)?管理页可以?(?:调用)?(.+)$/, () => "Aksi ini hanya bisa dilakukan dari halaman utama Kopdar"],
   [/^A2A 接力 #(\d+)$/, (_, n) => `Estafet #${n}`],
   [/^A2A 接力第\s*(\d+)\s*跳$/, (_, n) => `Estafet lompatan ke-${n}`],
   [/^(.+?)\s*·\s*每日$/, (_, p) => `${tBackend(p)} · Harian`],
@@ -650,7 +651,36 @@ const BACKEND_PATTERN_RULES_ID: ReadonlyArray<readonly [RegExp, (...args: string
   [/^指挥派单\s*·\s*R(\d+)$/, (_, r) => `Pembagian tugas komandan · R${r}`],
   [/^已将\s*(\d+)\s*个账号切换为原生轻量模式$/, (_, n) => `${n} akun dipindah ke mode ringan`],
   [/^已将\s*(\d+)\s*个账号切回网页端模式$/, (_, n) => `${n} akun dikembalikan ke mode web`],
+  [/^(.+?)\s+(\d+(?:\.\d+)?)%$/, (_, label, pct) => `${tBackend(label)} ${pct}%`],
 ];
+
+/** Kompilasi pesan backend berformat jadi regex: teks tetap harus sama persis, placeholder menangkap nilai. */
+const BACKEND_FORMAT_RULES_ID: ReadonlyArray<{ re: RegExp; template: string }> = (() => {
+  const esc = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return BACKEND_FORMAT_ID.map(([zh, template]) => {
+    const parts = zh.split(/\{\d+\}/);
+    const body = parts.map(esc).join("([\\s\\S]*?)");
+    return { re: new RegExp(`^${body}$`), template, literal: parts.join("").length };
+  })
+    .sort((a, b) => b.literal - a.literal)
+    .map(({ re, template }) => ({ re, template }));
+})();
+
+let backendFormatDepth = 0;
+function translateBackendFormatId(text: string): string | null {
+  if (backendFormatDepth > 3) return null;
+  for (const rule of BACKEND_FORMAT_RULES_ID) {
+    const match = text.match(rule.re);
+    if (!match) continue;
+    backendFormatDepth += 1;
+    try {
+      return rule.template.replace(/\{(\d+)\}/g, (_, idx) => tBackend(match[Number(idx) + 1] ?? ""));
+    } finally {
+      backendFormatDepth -= 1;
+    }
+  }
+  return null;
+}
 
 const ID_WEEKDAYS: Record<string, string> = {
   "一": "Senin",
@@ -671,6 +701,8 @@ export function tBackend(source: string): string {
   if (language === "id") {
     if (Object.hasOwn(translationsId, trimmed)) return translationsId[trimmed];
     if (Object.hasOwn(BACKEND_EXACT_ID, trimmed)) return BACKEND_EXACT_ID[trimmed];
+    const formatted = translateBackendFormatId(trimmed);
+    if (formatted !== null) return formatted;
     for (const [re, formatter] of BACKEND_PATTERN_RULES_ID) {
       const match = trimmed.match(re);
       if (match) return formatter(...match);

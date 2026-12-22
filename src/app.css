@@ -9,4 +9,5 @@
 @import "./kopdar/overlays.css" layer(kopdar);
 @import "./kopdar/lists.css" layer(kopdar);
 @import "./kopdar/desktop.css" layer(kopdar);
+@import "./kopdar/composer.css" layer(kopdar);
 @import "./kopdar/motion.css" layer(kopdar);

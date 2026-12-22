@@ -1208,8 +1208,10 @@ function utf8ToBase64(text: string): string {
 function autoResizeComposerTextarea(el: HTMLTextAreaElement | null): void {
   if (!el) return;
   el.style.height = "auto";
-  const next = Math.min(Math.max(el.scrollHeight, 36), 132);
+  const max = Math.max(132, Math.round(window.innerHeight * 0.4));
+  const next = Math.min(Math.max(el.scrollHeight, 36), max);
   el.style.height = `${next}px`;
+  el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
 }
 
 function renderComposerAttachTray(files: DirectDraftAttachment[], removeAttr: string): string {
@@ -1902,6 +1904,12 @@ const ICON_CLOSE = gfStatic(GF_X_PATHS, 16, "gf-close");
 const ICON_BACK = gfIcon("chevron-left-swim", 22);
 const ICON_ATTACH = gfIcon("paperclip-write", 18);
 const ICON_FILTER_CONFIG = gfIcon("sliders-move", 17);
+// Composer grup mobile: chip ikon + popup (redesign Kopdar)
+const ICON_CMP_MODE = gfIcon("sliders-move", 17);
+const ICON_CMP_HOPS = gfIcon("refresh-chase", 17);
+const ICON_CMP_TARGET = gfIcon("family-greet", 17);
+const ICON_CMP_PLUS = gfStatic(GF_PLUS_PATHS, 19, "gf-plus");
+const ICON_CMP_SEND = gfStatic(`<path d="M8 13V3"/><path d="M3.5 7.5L8 3l4.5 4.5"/>`, 18, "gf-send");
 const ICON_AI_DOMAIN = gfIcon("bots-chat", 15);
 const ICON_REORDER_UP = gfStatic(`<path d="M4.5 10 8 6.5l3.5 3.5"/>`, 12);
 const ICON_REORDER_DOWN = gfStatic(`<path d="M4.5 6 8 9.5 11.5 6"/>`, 12);
@@ -2188,6 +2196,42 @@ function cycleThemeMode(): void {
 applyTheme();
 
 const APPEARANCE_STORAGE_KEY = "maam_appearance_v1";
+
+/* Warna balon chat milik user, seperti Tema obrolan di Muse. Disimpan lokal di perangkat. */
+const USER_BUBBLE_STORAGE_KEY = "kopdar.userBubble";
+const USER_BUBBLE_PRESETS: Array<{ id: string; label: string; color: string }> = [
+  { id: "netral", label: "中性", color: "var(--k-solid)" },
+  { id: "putih", label: "白色", color: "#ffffff" },
+  { id: "cokelat", label: "棕色", color: "#7a6350" },
+  { id: "biru", label: "蓝色", color: "#0a66d6" },
+  { id: "ungu", label: "紫色", color: "#8547c9" },
+  { id: "merah-muda", label: "粉色", color: "#c8077a" },
+  { id: "oranye", label: "橙色", color: "#ad5a00" },
+  { id: "hijau", label: "绿色", color: "#3d7500" },
+];
+function loadUserBubble(): string {
+  try {
+    const v = localStorage.getItem(USER_BUBBLE_STORAGE_KEY) ?? "netral";
+    return USER_BUBBLE_PRESETS.some((p) => p.id === v) ? v : "netral";
+  } catch {
+    return "netral";
+  }
+}
+let userBubbleId = loadUserBubble();
+function applyUserBubble(): void {
+  document.documentElement.dataset.bubble = userBubbleId;
+}
+function setUserBubble(id: string): void {
+  if (!USER_BUBBLE_PRESETS.some((p) => p.id === id)) return;
+  userBubbleId = id;
+  try {
+    localStorage.setItem(USER_BUBBLE_STORAGE_KEY, id);
+  } catch {
+    /* penyimpanan tidak tersedia */
+  }
+  applyUserBubble();
+}
+applyUserBubble();
 const ACCENT_PRESETS: Array<{ label: string; color: string }> = [
   { label: "紫罗兰", color: "#6d28d9" },
   { label: "科技蓝", color: "#2563eb" },
@@ -3038,6 +3082,31 @@ function computeDesktopSplitLayout(): {
   return { effectiveListVisible, rightExtra, maxAllowed, minPaneW, splitWidth };
 }
 let groupTargetPopoverOpen = false;
+type GroupComposerSheet = "mode" | "hops" | "target" | "plus";
+let groupComposerSheet: GroupComposerSheet | null = null;
+let groupComposerSheetEnter = false;
+type ComposerEnterMode = "send" | "newline";
+function loadComposerEnterMode(): ComposerEnterMode {
+  try {
+    return localStorage.getItem("kopdar.enterMode") === "newline" ? "newline" : "send";
+  } catch {
+    return "send";
+  }
+}
+let composerEnterMode: ComposerEnterMode = loadComposerEnterMode();
+function setComposerEnterMode(mode: ComposerEnterMode): void {
+  composerEnterMode = mode;
+  try {
+    localStorage.setItem("kopdar.enterMode", mode);
+  } catch {
+    /* penyimpanan tidak tersedia: pilihan berlaku sampai aplikasi ditutup */
+  }
+}
+/** Enter mengirim pesan? Ctrl/Cmd + Enter selalu mengirim. */
+function composerEnterSends(ev: KeyboardEvent): boolean {
+  if (ev.metaKey || ev.ctrlKey) return true;
+  return composerEnterMode === "send" && !ev.shiftKey;
+}
 const groupTaskSummaryExpanded: Record<string, boolean> = {};
 let groupStoppingId = "";
 type DesktopChatSortMode = "manual" | "recent";
@@ -8468,6 +8537,23 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
         </div>
       </div>
       <div class="appearance-section">
+        <div>
+          <div class="appearance-title">${tHtml("聊天气泡颜色")}</div>
+          <div class="appearance-sub">${tHtml("你发送的消息气泡颜色。成员回复保持灰色，便于区分。")}</div>
+        </div>
+        <div class="k-bubble-preview" aria-hidden="true">
+          <div class="k-bp-agent">${tHtml("好的，我现在就开始。")}</div>
+          <div class="k-bp-user">${tHtml("请帮我写一个 30 秒的分镜脚本。")}</div>
+        </div>
+        <div class="k-bubble-swatches" role="radiogroup" aria-label="${tHtml("聊天气泡颜色")}">
+          ${USER_BUBBLE_PRESETS.map(
+            (p) =>
+              `<button class="k-bubble-sw" role="radio" aria-checked="${userBubbleId === p.id}" aria-label="${escapeHtml(t(p.label))}" title="${escapeHtml(t(p.label))}" style="background:${p.color};" data-user-bubble="${p.id}" type="button"></button>`
+          ).join("")}
+        </div>
+        <div class="k-bubble-name">${escapeHtml(t(USER_BUBBLE_PRESETS.find((p) => p.id === userBubbleId)?.label ?? "中性"))}</div>
+      </div>
+      <div class="appearance-section">
         <div class="appearance-row-head">
           <div class="appearance-title">${tHtml("界面密度")}</div>
           <div class="appearance-seg" role="group">
@@ -9000,7 +9086,7 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       `;
     } else if (kModal.tab === "skills") {
       const presetsHtml = GROUP_SKILL_PRESETS.map((p, idx) => {
-        const added = kModal.skillsDraft.some((s) => s.name === p.name);
+        const added = kModal.skillsDraft.some((s) => s.name === p.name || s.name === t(p.name));
         return `<button class="skill-preset-chip" data-add-skill-preset="${idx}" type="button" title="${escapeHtml(t(p.description))}" ${saving || added ? "disabled" : ""}>${added ? "✓" : "+"} ${escapeHtml(t(p.name))}</button>`;
       }).join("");
 
@@ -14618,6 +14704,297 @@ function renderGroupMessagesHtml(
           .join(""));
 }
 
+
+type GroupComposerCtx = {
+  state: ManagerSnapshot;
+  activeGroup: GroupChatRecord;
+  activeQuoteMsg: GroupChatMessage | null | undefined;
+  draftVal: string;
+  workflowMode: GroupWorkflowMode;
+  maxRelayHops: number;
+  selectedTargetLabel: string;
+};
+
+const GROUP_MODE_SHORT: Record<GroupWorkflowMode, string> = {
+  parallel: "并行",
+  review: "评审",
+  a2a_relay: "接力",
+  commander: "指挥官",
+};
+
+/** Kotak pesan grup versi mobile: tulis di atas, chip ikon di bawah. Logika kirim tetap memakai id lama. */
+function renderMobileGroupComposerBoxHtml(ctx: GroupComposerCtx): string {
+  const { state, activeGroup, activeQuoteMsg, draftVal, workflowMode, maxRelayHops, selectedTargetLabel } = ctx;
+  const hasHops = workflowMode === "a2a_relay" || workflowMode === "commander";
+  const hopsLabel = workflowMode === "commander" ? t("轮次上限：{0}", maxRelayHops) : t("接力上限：{0}", maxRelayHops);
+  const expanded = (k: GroupComposerSheet) => (groupComposerSheet === k ? "true" : "false");
+  const modeLabel = t(GROUP_MODE_SHORT[workflowMode]);
+  return `
+    <div class="k-cmp-box">
+      ${
+        activeQuoteMsg
+          ? `<div class="group-quote-bar">
+              <span class="group-quote-bar-text">${tHtml("引用")} <strong>${escapeHtml(activeQuoteMsg.role === "user" ? t("我") : resolveGroupMessageSenderName(state, activeQuoteMsg))}</strong>：${escapeHtml(activeQuoteMsg.content.replace(/\s+/g, " ").trim().slice(0, 120))}</span>
+              <button id="group-quote-clear-btn" class="group-quote-clear" type="button" title="${tHtml("取消引用")}" aria-label="${tHtml("取消引用")}">${ICON_CLOSE_SM}</button>
+            </div>`
+          : ""
+      }
+      ${renderComposerAttachTray(groupAttachedFiles[activeGroup.id] ?? [], "data-remove-group-attach-idx")}
+      <textarea
+        id="group-chat-input"
+        class="group-chat-input k-cmp-input"
+        rows="1"
+        enterkeyhint="${composerEnterMode === "send" ? "send" : "enter"}"
+        aria-label="${tHtml("消息")}"
+        placeholder="${tHtml("输入消息，@ 点名…")}"
+      >${escapeHtml(draftVal)}</textarea>
+      <div class="k-cmp-bar">
+        <button class="k-cmp-ibtn k-cmp-plus" data-gsheet-open="plus" type="button" aria-haspopup="dialog" aria-expanded="${expanded("plus")}" aria-label="${tHtml("附件与设置")}">${ICON_CMP_PLUS}</button>
+        <div class="k-cmp-chips">
+          <button class="k-cmp-chip" data-gsheet-open="mode" type="button" aria-haspopup="dialog" aria-expanded="${expanded("mode")}" aria-label="${escapeHtml(t("协作模式：{0}", modeLabel))}">${ICON_CMP_MODE}<span class="k-cmp-lbl">${escapeHtml(modeLabel)}</span></button>
+          ${hasHops ? `<button class="k-cmp-chip" data-gsheet-open="hops" type="button" aria-haspopup="dialog" aria-expanded="${expanded("hops")}" aria-label="${escapeHtml(hopsLabel)}">${ICON_CMP_HOPS}<span class="k-cmp-lbl">${maxRelayHops}</span></button>` : ""}
+          <button class="k-cmp-chip k-cmp-target" data-gsheet-open="target" type="button" aria-haspopup="dialog" aria-expanded="${expanded("target")}" aria-label="${escapeHtml(t("接收成员：{0}", selectedTargetLabel))}">${ICON_CMP_TARGET}<span class="k-cmp-lbl">${escapeHtml(selectedTargetLabel)}</span></button>
+        </div>
+        <span class="k-cmp-spacer"></span>
+        <button id="group-send-btn" class="k-cmp-send" type="button" ${groupSending ? "disabled" : ""} aria-label="${groupSending ? tHtml("发送中…") : tHtml("发送")}">${ICON_CMP_SEND}</button>
+      </div>
+    </div>
+  `;
+}
+
+type GroupComposerSheetCtx = {
+  state: ManagerSnapshot;
+  activeGroup: GroupChatRecord;
+  workflowMode: GroupWorkflowMode;
+  maxRelayHops: number;
+  allowRelayReturn: boolean;
+  crossMemberContext: boolean;
+  commanderSelectHtml: string;
+  relayTemplateSelectHtml: string;
+  targetCategories: Array<{ id: string; label: string; items: Array<{ key: AccountKey; alias: string }> }>;
+  selectedTargets: AccountKey[];
+  selectedAutoIds: string[];
+  targetHint: string;
+};
+
+const GROUP_MODE_OPTIONS: Array<{ id: GroupWorkflowMode; title: string; desc: string }> = [
+  { id: "parallel", title: "并行", desc: "所有接收成员同时回复，各自独立作答。" },
+  { id: "review", title: "评审流", desc: "第一位起草，其余成员评审，最后汇总。顺序按接收成员的选择顺序。" },
+  { id: "a2a_relay", title: "A2A接力", desc: "成员在回复中 @ 下一位，把任务接力下去。" },
+  { id: "commander", title: "指挥官", desc: "由一位成员分派任务给其他成员并检查结果。" },
+];
+
+function renderGroupComposerSheetHtml(ctx: GroupComposerSheetCtx): string {
+  const kind = groupComposerSheet;
+  if (!kind) return "";
+  const head = (title: string, sub: string) => `
+    <div class="k-gsheet-grab" aria-hidden="true"></div>
+    <div class="k-gsheet-head">
+      <h2 id="k-gsheet-title">${tHtml(title)}</h2>
+      <button class="k-gsheet-x" data-gsheet-close type="button" aria-label="${tHtml("关闭")}">${ICON_CLOSE_SM}</button>
+    </div>
+    ${sub ? `<p class="k-gsheet-sub">${escapeHtml(sub)}</p>` : ""}`;
+  const done = `<button class="k-gsheet-done" data-gsheet-close type="button">${tHtml("完成")}</button>`;
+  const toggleRow = (attr: string, on: boolean, title: string, desc: string) => `
+    <button class="k-gsheet-toggle" ${attr} role="switch" aria-checked="${on}" type="button">
+      <span class="k-gsheet-body"><span class="k-gsheet-t">${tHtml(title)}</span><span class="k-gsheet-d">${tHtml(desc)}</span></span>
+      <span class="k-gsheet-switch" aria-hidden="true"></span>
+    </button>`;
+  let body = "";
+  if (kind === "mode") {
+    body =
+      head("协作模式", t("成员如何回复你的消息。")) +
+      `<div role="radiogroup" aria-label="${tHtml("协作模式")}">` +
+      GROUP_MODE_OPTIONS.map(
+        (o) => `<button class="k-gsheet-opt" data-workflow-mode="${o.id}" role="radio" aria-checked="${ctx.workflowMode === o.id}" type="button">
+          <span class="k-gsheet-radio" aria-hidden="true"></span>
+          <span class="k-gsheet-body"><span class="k-gsheet-t">${tHtml(o.title)}</span><span class="k-gsheet-d">${tHtml(o.desc)}</span></span>
+        </button>`
+      ).join("") +
+      `</div>`;
+    if (ctx.workflowMode === "commander" && ctx.commanderSelectHtml) {
+      body += `<div class="k-gsheet-sec">${tHtml("指挥官")}</div><div class="k-gsheet-select">${ctx.commanderSelectHtml}</div>`;
+    }
+    if (ctx.workflowMode === "a2a_relay") {
+      body += `<div class="k-gsheet-sec">${tHtml("接力")}</div>` +
+        toggleRow('data-toggle-relay-return="1"', ctx.allowRelayReturn, "允许退回", "下一位成员可以把任务退回给前一位修改。");
+    }
+    if (ctx.relayTemplateSelectHtml) {
+      body += `<div class="k-gsheet-select">${ctx.relayTemplateSelectHtml}</div>`;
+    }
+    body += `<div class="k-gsheet-sec">${tHtml("上下文")}</div>` +
+      toggleRow('data-toggle-cross-ctx="1"', ctx.crossMemberContext, "成员互看", "开启后成员可互看未读回复；盲测对比时可关闭") +
+      done;
+  } else if (kind === "hops") {
+    const isCmd = ctx.workflowMode === "commander";
+    const n = ctx.maxRelayHops;
+    body =
+      head(isCmd ? "轮次上限" : "接力上限", isCmd ? t("一条消息中指挥官最多分派几轮。") : t("一条消息中任务最多在成员之间传递几次。")) +
+      `<div class="k-gsheet-seg" role="radiogroup" aria-label="${tHtml("快速选择")}">` +
+      [2, 5, 8].map((v) => `<button data-relay-hops="${v}" role="radio" aria-checked="${n === v}" type="button">${v}</button>`).join("") +
+      `</div>
+      <div class="k-gsheet-stepper">
+        <label class="k-gsheet-steplab" for="group-max-hops-input">${tHtml("自定义上限 (1~15)")}</label>
+        <span class="k-gsheet-stepctl">
+          <button data-hops-step="-1" type="button" aria-label="${tHtml("减少")}" ${n <= 1 ? "disabled" : ""}>−</button>
+          <input id="group-max-hops-input" class="group-hops-input" type="number" inputmode="numeric" min="1" max="15" value="${n}" />
+          <button data-hops-step="1" type="button" aria-label="${tHtml("增加")}" ${n >= 15 ? "disabled" : ""}>+</button>
+        </span>
+      </div>
+      <p class="k-gsheet-hint">${tHtml("数值越大，成员可能消耗的额度越多。")}</p>` +
+      done;
+  } else if (kind === "target") {
+    const allOn = ctx.selectedTargets.length === 0 && ctx.selectedAutoIds.length === 0;
+    body =
+      head("接收成员", t("谁会收到这条消息。也可以在消息里输入 @ 点名。")) +
+      `<button class="k-gsheet-opt" data-group-target="all" role="checkbox" aria-checked="${allOn}" type="button">
+        <span class="k-gsheet-check" aria-hidden="true"></span>
+        <span class="k-gsheet-body"><span class="k-gsheet-t">${tHtml("全体成员")}</span><span class="k-gsheet-d">${tHtml("向全部有效成员转发")}</span></span>
+      </button>` +
+      ctx.targetCategories
+        .map((cat) => {
+          const allCat = cat.items.length > 0 && cat.items.every((m) => ctx.selectedTargets.some((tg) => sameAccountKey(tg, m.key)));
+          const isAuto = ctx.selectedAutoIds.includes(cat.id);
+          return `<div class="k-gsheet-grp">
+              <span class="k-gsheet-grpicon" aria-hidden="true">${renderCategoryIcon(ctx.state, cat)}</span>
+              <span class="k-gsheet-grpname">${escapeHtml(cat.label)}</span>
+              ${cat.items.length >= 2 ? `<button class="k-gsheet-mini" data-group-target-auto="${escapeHtml(cat.id)}" role="switch" aria-checked="${isAuto}" title="${tHtml("{0} 按剩余额度自动轮换选号（与该类具体 @ 互斥）", escapeHtml(cat.label))}" type="button">${tHtml("自动")}</button>` : ""}
+              <button class="k-gsheet-mini" data-group-target-cat="${escapeHtml(cat.id)}" role="switch" aria-checked="${allCat}" type="button">${tHtml("全选")}</button>
+            </div>` +
+            cat.items
+              .map((m) => {
+                const idx = ctx.selectedTargets.findIndex((tg) => sameAccountKey(tg, m.key));
+                const on = idx >= 0;
+                const mark = ctx.workflowMode === "review" && on
+                  ? `<span class="k-gsheet-order">${idx + 1}</span>`
+                  : `<span class="k-gsheet-check" aria-hidden="true"></span>`;
+                return `<button class="k-gsheet-opt" data-group-target-provider="${escapeHtml(m.key.providerId)}" data-group-target-uuid="${escapeHtml(m.key.uuid)}" role="checkbox" aria-checked="${on}" type="button">
+                  ${mark}
+                  <span class="k-gsheet-body"><span class="k-gsheet-t">@${escapeHtml(m.alias)}</span><span class="k-gsheet-d">${escapeHtml(cat.label)}</span></span>
+                </button>`;
+              })
+              .join("");
+        })
+        .join("") +
+      `<p id="group-target-hint" class="k-gsheet-hint">${escapeHtml(ctx.targetHint)}</p>` +
+      done;
+  } else if (kind === "plus") {
+    body =
+      head("添加", "") +
+      `<button id="group-attach-btn" class="k-gsheet-act" data-gsheet-action type="button" ${groupSending ? "disabled" : ""}>
+        <span class="k-gsheet-acticon">${ICON_ATTACH}</span>
+        <span class="k-gsheet-body"><span class="k-gsheet-t">${tHtml("附加文件")}</span><span class="k-gsheet-d">${tHtml("附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）")}</span></span>
+      </button>
+      <button id="group-template-btn" class="k-gsheet-act" data-gsheet-action type="button">
+        <span class="k-gsheet-acticon">${ICON_TEMPLATE}</span>
+        <span class="k-gsheet-body"><span class="k-gsheet-t">${tHtml("Prompt 模板")}</span><span class="k-gsheet-d">${tHtml("或在输入框输入 /")}</span></span>
+      </button>
+      <button id="group-note-btn" class="k-gsheet-act" data-gsheet-action type="button">
+        <span class="k-gsheet-acticon">${ICON_NOTEBOOK_SM}</span>
+        <span class="k-gsheet-body"><span class="k-gsheet-t">${tHtml("从笔记本引用内容")}</span><span class="k-gsheet-d">${tHtml("把笔记内容插入消息")}</span></span>
+      </button>
+      <div class="k-gsheet-sec">${tHtml("Enter 键")}</div>
+      <div class="k-gsheet-seg" role="radiogroup" aria-label="${tHtml("Enter 键")}">
+        <button data-enter-mode="send" role="radio" aria-checked="${composerEnterMode === "send"}" type="button">${tHtml("发送消息")}</button>
+        <button data-enter-mode="newline" role="radio" aria-checked="${composerEnterMode === "newline"}" type="button">${tHtml("换行")}</button>
+      </div>
+      <p class="k-gsheet-hint">${composerEnterMode === "send" ? tHtml("Enter 发送，Shift + Enter 换行。") : tHtml("Enter 换行，点发送按钮或按 Ctrl + Enter 发送。")}</p>`;
+  }
+  const enter = groupComposerSheetEnter ? " is-enter" : "";
+  groupComposerSheetEnter = false;
+  return `
+    <div class="k-gsheet-scrim${enter}" data-gsheet-close></div>
+    <section class="k-gsheet${enter}" data-gsheet="${kind}" role="dialog" aria-modal="true" aria-labelledby="k-gsheet-title" tabindex="-1">${body}</section>`;
+}
+
+function openGroupComposerSheet(kind: GroupComposerSheet): void {
+  groupComposerSheet = kind;
+  groupComposerSheetEnter = true;
+  hideAnyComposerMenus();
+  rerenderPreservingScroll();
+  requestAnimationFrame(() => {
+    const sheet = document.querySelector<HTMLElement>(".k-gsheet");
+    const first = sheet?.querySelector<HTMLElement>('[aria-checked="true"], button:not([disabled])');
+    (first ?? sheet)?.focus({ preventScroll: true });
+  });
+}
+
+/** Tutup popup tanpa render ulang penuh, supaya pemilih file yang baru dibuka tidak ikut hilang. */
+function closeGroupComposerSheet(opts: { refocus?: boolean } = {}): void {
+  if (!groupComposerSheet) return;
+  const kind = groupComposerSheet;
+  groupComposerSheet = null;
+  document.querySelectorAll(".k-gsheet, .k-gsheet-scrim").forEach((el) => el.remove());
+  const opener = document.querySelector<HTMLElement>(`[data-gsheet-open="${kind}"]`);
+  opener?.setAttribute("aria-expanded", "false");
+  if (opts.refocus !== false) opener?.focus({ preventScroll: true });
+}
+
+function hideAnyComposerMenus(): void {
+  document.querySelectorAll<HTMLElement>("#group-mention-menu, #group-slash-menu").forEach((el) => {
+    el.hidden = true;
+  });
+}
+
+function bindGroupComposerSheetEvents(): void {
+  document.querySelectorAll<HTMLElement>("[data-gsheet-open]").forEach((btn) => {
+    btn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      const kind = btn.dataset.gsheetOpen as GroupComposerSheet;
+      if (groupComposerSheet === kind) closeGroupComposerSheet();
+      else openGroupComposerSheet(kind);
+    });
+  });
+  document.querySelectorAll<HTMLElement>("[data-gsheet-close]").forEach((el) => {
+    el.addEventListener("click", () => closeGroupComposerSheet());
+  });
+  // Aksi di popup + (lampiran, template, catatan): tutup popup dulu, lalu handler lama berjalan seperti biasa.
+  document.querySelectorAll<HTMLElement>("[data-gsheet-action]").forEach((el) => {
+    el.addEventListener("click", () => closeGroupComposerSheet({ refocus: false }), { capture: true });
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-enter-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setComposerEnterMode(btn.dataset.enterMode === "newline" ? "newline" : "send");
+      rerenderPreservingScroll();
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>(`[data-enter-mode="${composerEnterMode}"]`)?.focus({ preventScroll: true })
+      );
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-hops-step]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = document.querySelector<HTMLInputElement>("#group-max-hops-input");
+      if (!input) return;
+      const cur = Number(input.value) || 2;
+      const next = Math.max(1, Math.min(15, cur + Number(btn.dataset.hopsStep ?? 0)));
+      if (next === cur) return;
+      input.value = String(next);
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
+  const sheet = document.querySelector<HTMLElement>(".k-gsheet");
+  sheet?.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopPropagation();
+      closeGroupComposerSheet();
+      return;
+    }
+    if (ev.key !== "Tab") return;
+    const focusables = [...sheet.querySelectorAll<HTMLElement>("button:not([disabled]), select, input")];
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (ev.shiftKey && document.activeElement === first) {
+      last.focus();
+      ev.preventDefault();
+    } else if (!ev.shiftKey && document.activeElement === last) {
+      first.focus();
+      ev.preventDefault();
+    }
+  });
+}
+
 function renderGroupRightStage(state: ManagerSnapshot): string {
   const activeGroup = state.activeGroupId
     ? state.groupChats.find((g) => g.id === state.activeGroupId)
@@ -15035,97 +15412,15 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               : ""
           }
           `
-            : `
-        <div class="group-workflow-bar">
-          <div class="workflow-mode-group">
-            <span class="workflow-label">${tHtml("模式")}</span>
-            <button class="workflow-mode-btn ${workflowMode === "parallel" ? "active" : ""}" data-workflow-mode="parallel" type="button">${tHtml("并行")}</button>
-            <button class="workflow-mode-btn ${workflowMode === "review" ? "active" : ""}" data-workflow-mode="review" type="button">${tHtml("评审流")}</button>
-            <button class="workflow-mode-btn ${workflowMode === "a2a_relay" ? "active" : ""}" data-workflow-mode="a2a_relay" type="button">${tHtml("A2A接力")}</button>
-            <button class="workflow-mode-btn ${workflowMode === "commander" ? "active" : ""}" data-workflow-mode="commander" type="button">${tHtml("指挥官")}</button>
-          </div>
-          ${commanderSelectHtml}
-          ${workflowMode === "a2a_relay" || workflowMode === "commander" ? `
-            <div class="workflow-hops-group">
-              <span class="workflow-label">${workflowMode === "commander" ? tHtml("轮次上限") : tHtml("接力上限")}</span>
-              <button class="workflow-hop-btn ${maxRelayHops === 2 ? "active" : ""}" data-relay-hops="2" type="button">${workflowMode === "commander" ? tHtml("2轮") : tHtml("2跳")}</button>
-              <button class="workflow-hop-btn ${maxRelayHops === 5 ? "active" : ""}" data-relay-hops="5" type="button">${workflowMode === "commander" ? tHtml("5轮") : tHtml("5跳")}</button>
-              <button class="workflow-hop-btn ${maxRelayHops === 8 ? "active" : ""}" data-relay-hops="8" type="button">${workflowMode === "commander" ? tHtml("8轮") : tHtml("8跳")}</button>
-              <input id="group-max-hops-input" class="group-hops-input" type="number" min="1" max="15" value="${maxRelayHops}" aria-label="${tHtml("接力上限")}" />
-            </div>
-          ` : ""}
-          ${
-            workflowMode === "a2a_relay"
-              ? `<button class="workflow-mode-btn ${allowRelayReturn ? "active" : ""}" data-toggle-relay-return="1" type="button">${tHtml("允许退回")}</button>`
-              : ""
-          }
-          <span class="wx-toolbar-stop-wrap">${renderGroupStopButtonHtml(activeGroup)}</span>
-          ${relayTemplateSelectHtml}
-          <button class="workflow-mode-btn ${crossMemberContext ? "active" : ""}" data-toggle-cross-ctx="1" type="button" title="${tHtml("开启后成员可互看未读回复；盲测对比时可关闭")}">${tHtml("成员互看")}</button>
-        </div>
-        ${harkWorkflowHintHtml}
-        <div class="group-target-chips grouped">
-          <button class="group-target-chip ${selectedTargets.length === 0 && selectedAutoIds.length === 0 ? "active" : ""}" data-group-target="all" type="button">${tHtml("全体成员")}</button>
-          ${targetCategories
-            .map((cat) => {
-              const allCatSelected =
-                cat.items.length > 0 &&
-                cat.items.every((m) => selectedTargets.some((t) => sameAccountKey(t, m.key)));
-              const isAutoActive = selectedAutoIds.includes(cat.id);
-              const autoBtnHtml =
-                cat.items.length >= 2
-                  ? `<button
-                      class="group-target-chip target-auto-chip ${isAutoActive ? "active" : ""}"
-                      data-group-target-auto="${escapeHtml(cat.id)}"
-                      title="${tHtml("{0} 按剩余额度自动轮换选号（与该类具体 @ 互斥）", escapeHtml(cat.label))}"
-                      type="button"
-                    >${tHtml("自动")}</button>`
-                  : "";
-              return `
-                <div class="target-category-group">
-                  <button
-                    class="target-category-badge ${allCatSelected || isAutoActive ? "active" : ""}"
-                    data-group-target-cat="${escapeHtml(cat.id)}"
-                    title="${tHtml("{0} · 点击全选或取消该类全部成员", escapeHtml(cat.label))}"
-                    aria-label="${escapeHtml(cat.label)}"
-                    type="button"
-                  >${renderCategoryIcon(state, cat)}</button>
-                  <div class="target-category-items">
-                    ${autoBtnHtml}
-                    ${cat.items
-                      .map((m) => {
-                        const selectedIdx = selectedTargets.findIndex((t) =>
-                          sameAccountKey(t, m.key)
-                        );
-                        const activeTarget = selectedIdx >= 0;
-                        const orderPrefix =
-                          workflowMode === "review" && activeTarget
-                            ? `${selectedIdx + 1}·`
-                            : "";
-                        return `
-                          <button
-                            class="group-target-chip ${activeTarget ? "active" : ""}"
-                            data-group-target-provider="${escapeHtml(m.key.providerId)}"
-                            data-group-target-uuid="${escapeHtml(m.key.uuid)}"
-                            type="button"
-                          >${orderPrefix}@${escapeHtml(m.alias)}</button>
-                        `;
-                      })
-                      .join("")}
-                  </div>
-                </div>
-              `;
-            })
-            .join("")}
-        </div>
-        <div id="group-target-hint" class="group-composer-hint">${escapeHtml(targetHint)}</div>
-        `
+            : `${harkWorkflowHintHtml}<div class="k-cmp-stopwrap"><span class="wx-toolbar-stop-wrap">${renderGroupStopButtonHtml(activeGroup)}</span></div>`
         }
         <div class="group-input-wrap">
           <div id="group-mention-menu" class="group-mention-menu" hidden></div>
           <div id="group-slash-menu" class="group-mention-menu slash-menu" hidden></div>
           <input id="group-file-input" type="file" multiple hidden />
-          <div class="group-input-row">
+          ${isMobile ? renderMobileGroupComposerBoxHtml({
+            state, activeGroup, activeQuoteMsg, draftVal, workflowMode, maxRelayHops, selectedTargetLabel,
+          }) : `<div class="group-input-row">
             <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml(isMobilePlatform(state.platform) ? "附加图片或文件（单次最多 6 个，单文件 ≤ 50MB）" : "附加图片或文件（≤ 50MB 直接上传，> 50MB 自动按本地路径引用；最多 6 个）")}" ${groupSending ? "disabled" : ""}>${ICON_ATTACH}</button>
             <button id="group-template-btn" class="btn direct-attach-btn" type="button" title="${tHtml("Prompt 快捷指令模板（输入 / 呼出）")}">${ICON_TEMPLATE}</button>
             <button id="group-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
@@ -15147,9 +15442,13 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               >${escapeHtml(draftVal)}</textarea>
             </div>
             <button id="group-send-btn" class="btn primary group-send-btn" type="button" ${groupSending ? "disabled" : ""}>${groupSending ? t("发送中…") : t("发送")}</button>
-          </div>
+          </div>`}
         </div>
       </div>
+      ${isMobile && groupComposerSheet ? renderGroupComposerSheetHtml({
+        state, activeGroup, workflowMode, maxRelayHops, allowRelayReturn, crossMemberContext,
+        commanderSelectHtml, relayTemplateSelectHtml, targetCategories, selectedTargets, selectedAutoIds, targetHint,
+      }) : ""}
     </main>
   `;
 }
@@ -18083,6 +18382,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
   });
 
   bindGroupLiveStatusEvents();
+  bindGroupComposerSheetEvents();
 
   document.querySelectorAll<HTMLButtonElement>("[data-toggle-cross-ctx]").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -18880,7 +19180,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       if (groupSlashMenuCtrl.handleKeyDown(ev)) {
         return;
       }
-      if (ev.key === "Enter" && !isImeComposingKeyEvent(ev) && (!ev.shiftKey || ev.metaKey || ev.ctrlKey)) {
+      if (ev.key === "Enter" && !isImeComposingKeyEvent(ev) && composerEnterSends(ev)) {
         ev.preventDefault();
         void submitGroupMessage();
       }
@@ -23278,7 +23578,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       const idx = Number(btn.dataset.addSkillPreset ?? "-1");
       const preset = GROUP_SKILL_PRESETS[idx];
       if (!preset) return;
-      if (modal.skillsDraft.some((s) => s.name === preset.name)) return;
+      if (modal.skillsDraft.some((s) => s.name === preset.name || s.name === t(preset.name))) return;
       if (modal.skillsDraft.length >= 30) {
         modal.error = t("单个群聊最多支持 30 个共享技能");
         render();
@@ -23286,9 +23586,9 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       }
       modal.skillsDraft.push({
         id: `skill_${Date.now()}_${idx}`,
-        name: preset.name,
-        description: preset.description,
-        content: preset.content,
+        name: t(preset.name),
+        description: t(preset.description),
+        content: t(preset.content),
         enabled: true,
       });
       modal.error = undefined;
@@ -25759,6 +26059,17 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       } catch {}
       applyTheme();
       rerenderPreservingScroll();
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-user-bubble]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.userBubble;
+      if (!id) return;
+      setUserBubble(id);
+      rerenderPreservingScroll();
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>(`[data-user-bubble="${id}"]`)?.focus({ preventScroll: true })
+      );
     });
   });
   document.querySelectorAll<HTMLButtonElement>("[data-appearance-accent]").forEach((btn) => {
